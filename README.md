@@ -9,7 +9,7 @@ AI Black Box Lab is a local research tool that links two things that are usually
 
 Everything runs on your own machine. There is no cloud account, no paid API and no GPU requirement.
 
-> **Status: early research software.** Phases 1 to 3 are done (tracing, an evidence store, and neural capture). SAE feature analysis, controlled experiments and report export are planned. See [Roadmap](#roadmap).
+> **Status: early research software.** Phases 1 to 4 are done (tracing, an evidence store, neural capture and SAE features). Controlled experiments and report export are planned. See [Roadmap](#roadmap).
 
 ## The problem it explores
 
@@ -26,6 +26,7 @@ The built-in demo is a small, controlled version of that story. Ten synthetic "r
 | **Evidence store** | Documents, prompts and tensors saved as content-addressed files that are re-hashed on every read, so tampering is detected and shown |
 | **AI Trace IR events** | A versioned, validated event record (schema in [`packages/trace_schema`](packages/trace_schema/ai_trace_ir_v0.1.json)) that labels each fact as observed, measured, inferred or intervened |
 | **Neural capture** | Residual-stream activations from a real model ([pythia-70m-deduped](https://huggingface.co/EleutherAI/pythia-70m-deduped)), captured by read-only hooks in a background worker and shown in a layer-by-position table |
+| **SAE features** | Top sparse-autoencoder features per activation, candidate labels traced to the exact fixture text (always `unverified`), and a side-by-side comparison of a clean and a stale-document run |
 | **Safety by default** | Prompts, answers and token IDs are stored only if you opt in per run. Everything binds to localhost |
 
 ## How it fits together
@@ -86,7 +87,7 @@ uv sync --group neural
 uv run python -m demo_rag --case case_0007 --fault stale_version --capture-content --model pythia-70m-deduped
 ```
 
-Then queue a capture for the printed invocation and run the worker. The full steps are in the [Phase 3 runbook](docs/runbooks/phase3_neural.md).
+Then queue a capture for the printed invocation and run the worker. The full steps are in the [Phase 3 runbook](docs/runbooks/phase3_neural.md). Adding `"sae": true` to the capture also extracts features (about 134 MB more download); see the [Phase 4 runbook](docs/runbooks/phase4_features.md).
 
 ## API at a glance
 
@@ -99,6 +100,8 @@ Then queue a capture for the printed invocation and run the worker. The full ste
 | `POST /v1/invocations/{id}/captures` | Validate and queue a neural capture |
 | `GET /v1/captures/{id}` | Job status and how the replay compared to the original |
 | `GET /v1/invocations/{id}/measurements` | Measured activation summaries, each linked to its verified tensor |
+| `GET /v1/measurements/{id}/features` | SAE features of one activation with candidate labels |
+| `GET /v1/feature-comparisons?a=&b=` | Feature differences at the final prompt token of two runs |
 | `GET /v1/health` | Liveness |
 
 Errors always have the shape `{"error": {"code", "message", "request_id"}}`. The OpenAPI contract is checked in at [`tests/contract/openapi_v1.json`](tests/contract/openapi_v1.json).
@@ -129,6 +132,7 @@ packages/
   run_registry/   Runs, invocations, capture jobs, measurements
   evidence_store/ SQLite engine and checksummed artifact store
   instrumentation/  Model adapter, hooks and capture plans
+  feature_analysis/ SAE adapter, exemplar labels and feature comparison
 workers/experiment_worker/   Background capture worker
 experiments/stale_document/  Frozen synthetic fixtures with checksums
 migrations/       Alembic database migrations
@@ -152,16 +156,16 @@ Contributors, human or AI, must follow [`rules_v1.1.md`](rules_v1.1.md): build o
 ## Documentation
 
 - [Architecture design document](docs/architecture/AI_Black_Box_Lab_Architecture_v1.1_Free_Tier.md) and [decision records](docs/adr/README.md)
-- Runbooks: [Phase 1: tracing demo](docs/runbooks/phase1_demo.md) · [Phase 2: evidence store](docs/runbooks/phase2_evidence.md) · [Phase 3: neural capture](docs/runbooks/phase3_neural.md)
+- Runbooks: [Phase 1: tracing demo](docs/runbooks/phase1_demo.md) · [Phase 2: evidence store](docs/runbooks/phase2_evidence.md) · [Phase 3: neural capture](docs/runbooks/phase3_neural.md) · [Phase 4: SAE features](docs/runbooks/phase4_features.md)
 - [Research protocol for the stale-document benchmark](docs/research-protocols/stale_document_v1.md)
-- [Model compatibility report](docs/compatibility/pythia-70m-deduped.md)
+- Compatibility reports: [model](docs/compatibility/pythia-70m-deduped.md) · [SAE](docs/compatibility/sae-pythia-70m-deduped-32k.md)
 
 ## Cost, privacy and limits
 
 - **Free to run:** no cloud services, paid APIs, or accounts. Optional free notebook use is planned, never required.
 - **Private by default:** the API binds to `127.0.0.1`. Prompt, answer and token IDs are stored only when you pass `--capture-content`. Demo data is synthetic.
 - **Not production software:** there is no authentication, so do not expose it to a network. Retention and deletion of stored artifacts are not enforced yet.
-- **Small model, small claims:** pythia-70m often answers the demo questions wrongly. Phase 3 shows that capture works, not that the model "knows" something.
+- **Small model, small claims:** pythia-70m often answers the demo questions wrongly. Capture and SAE features show that the pipeline works, not that the model "knows" something; feature labels are guesses from a tiny prompt set.
 - **Windows and Linux/macOS:** developed and tested on Windows 11; other platforms are untested.
 
 ## Roadmap
@@ -171,7 +175,7 @@ Contributors, human or AI, must follow [`rules_v1.1.md`](rules_v1.1.md): build o
 | 1 | Observable RAG demo with traces | Done (`v0.1-traces`) |
 | 2 | AI Trace IR and checksummed evidence store | Done (`v0.2-evidence`) |
 | 3 | Diagnostic neural capture | Done (`v0.3-neural`) |
-| 4 | Sparse autoencoder (SAE) feature exploration | Planned |
+| 4 | Sparse autoencoder (SAE) feature exploration | Done (`v0.4-features`) |
 | 5 | Controlled clean/corrupt experiments with controls | Planned |
 | 6 | Combined research debugger and report export | Planned |
 | 7 | Evaluation and hardening | Planned |
