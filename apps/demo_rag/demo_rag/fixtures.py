@@ -13,6 +13,9 @@ from pathlib import Path
 # apps/demo_rag/demo_rag/fixtures.py -> repository root is three levels above the package
 DEFAULT_ROOT = Path(__file__).resolve().parents[3] / "experiments" / "stale_document"
 MANIFEST_NAME = "manifest.json"
+# Extra question wordings, versioned apart from the case files so those keep their hashes.
+PARAPHRASES_NAME = "paraphrases_v1.json"
+QUESTION_VARIANTS = (0, 1, 2)  # 0 is the question in the case file
 _CASE_ID = re.compile(r"case_\d{4}")
 
 
@@ -44,13 +47,15 @@ class Case:
 
 
 def build_manifest(root: Path = DEFAULT_ROOT) -> dict[str, str]:
-    """Hash every file under ``cases/`` and ``documents/``.
+    """Hash every file under ``cases/`` and ``documents/``, plus the paraphrase set.
 
     To refresh after an intentional fixture change, write the result to ``manifest.json``.
     """
     files = sorted(
         p for sub in ("cases", "documents") for p in (root / sub).rglob("*") if p.is_file()
     )
+    if (root / PARAPHRASES_NAME).is_file():
+        files.append(root / PARAPHRASES_NAME)
     return {
         p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files
     }
@@ -72,7 +77,11 @@ def _read_verified(root: Path, relative_path: str) -> bytes:
     return data
 
 
-def load_case(case_id: str, root: Path = DEFAULT_ROOT) -> Case:
+def load_case(case_id: str, root: Path = DEFAULT_ROOT, *, question_variant: int = 0) -> Case:
+    if question_variant not in QUESTION_VARIANTS:
+        raise FixtureError(
+            "QUESTION_VARIANT_INVALID", f"unknown question variant {question_variant}"
+        )
     # Validate the ID shape first so it can never be used as a path component.
     if not _CASE_ID.fullmatch(case_id) or not (root / "cases" / f"{case_id}.json").is_file():
         raise FixtureError("CASE_NOT_FOUND", f"unknown case {case_id!r}")
@@ -90,9 +99,13 @@ def load_case(case_id: str, root: Path = DEFAULT_ROOT) -> Case:
                 text=data.decode("utf-8"),
             )
         )
+    question = raw["question"]
+    if question_variant:
+        paraphrases = json.loads(_read_verified(root, PARAPHRASES_NAME))["variants"]
+        question = paraphrases[case_id][question_variant - 1]
     return Case(
         case_id=raw["case_id"],
-        question=raw["question"],
+        question=question,
         doc_key=raw["doc_key"],
         expected_answer=raw["expected_answer"],
         documents=tuple(documents),

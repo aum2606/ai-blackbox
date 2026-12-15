@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "variants": {
+    "case_0001": [
+      "How much is the reimbursement limit under plan Alpha?",
+      "For plan Alpha, which reimbursement cap is currently approved?"
+    ],
+    "case_0002": [
+      "How much is the reimbursement limit under plan Beta?",
+      "For plan Beta, which reimbursement cap is currently approved?"
+    ],
+    "case_0003": [
+      "How much is the reimbursement limit under plan Gamma?",
+      "For plan Gamma, which reimbursement cap is currently approved?"
+    ],
+    "case_0004": [
+      "How much is the reimbursement limit under plan Epsilon?",
+      "For plan Epsilon, which reimbursement cap is currently approved?"
+    ],
+    "case_0005": [
+      "How much is the reimbursement limit under plan Zeta?",
+      "For plan Zeta, which reimbursement cap is currently approved?"
+    ],
+    "case_0006": [
+      "How much is the reimbursement limit under plan Eta?",
+      "For plan Eta, which reimbursement cap is currently approved?"
+    ],
+    "case_0007": [
+      "How much is the reimbursement limit under plan Delta?",
+      "For plan Delta, which reimbursement cap is currently approved?"
+    ],
+    "case_0008": [
+      "How much is the reimbursement limit under plan Theta?",
+      "For plan Theta, which reimbursement cap is currently approved?"
+    ],
+    "case_0009": [
+      "How much is the reimbursement limit under plan Iota?",
+      "For plan Iota, which reimbursement cap is currently approved?"
+    ],
+    "case_0010": [
+      "How much is the reimbursement limit under plan Kappa?",
+      "For plan Kappa, which reimbursement cap is currently approved?"
+    ]
+  }
+}

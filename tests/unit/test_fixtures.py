@@ -67,3 +67,17 @@ def test_document_path_escaping_the_root_is_rejected(tree: Path) -> None:
     with pytest.raises(FixtureError) as err:
         load_case("case_0007", tree)
     assert err.value.code == "FIXTURE_PATH_INVALID"
+
+
+@pytest.mark.parametrize("case_id", CASE_IDS)
+def test_paraphrase_variants_reword_the_question_and_keep_everything_else(case_id: str) -> None:
+    original, first, second = (load_case(case_id, question_variant=v) for v in (0, 1, 2))
+    assert len({original.question, first.question, second.question}) == 3
+    assert original.documents == first.documents == second.documents
+    assert original.expected_answer == second.expected_answer
+
+
+def test_unknown_question_variant_is_rejected() -> None:
+    with pytest.raises(FixtureError) as err:
+        load_case("case_0007", question_variant=3)
+    assert err.value.code == "QUESTION_VARIANT_INVALID"
