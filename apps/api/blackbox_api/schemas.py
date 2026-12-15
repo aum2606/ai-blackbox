@@ -147,6 +147,63 @@ class MeasurementOut(_FromRecord):
     evidence_class: Literal["measured"] = "measured"  # a number read from the model, not a label
 
 
+class AnnotationOut(BaseModel):
+    label: str
+    status: Literal["unverified", "human_reviewed", "experiment_supported"]
+    labeling_method: str
+    corpus_sha256: str
+    evidence: list[dict[str, Any]]  # the fixture contexts the label was derived from
+    evidence_class: Literal["inferred"] = "inferred"  # a label is an interpretation
+
+
+class FeatureOut(BaseModel):
+    feature_id: int
+    value: float
+    annotation: AnnotationOut | None  # null: this feature has no candidate label
+
+
+class FeatureSetOut(BaseModel):
+    measurement_id: str
+    sae_release: str
+    sae_revision: str
+    layer: int
+    k: int
+    relative_error: float  # ||x - x_hat||^2 / ||x - b_dec||^2; not a dataset FVU
+    recon_l2_error: float
+    input_l2_norm: float
+    evidence_class: Literal["measured"] = "measured"
+    features: list[FeatureOut]
+
+
+class ComparedSideOut(BaseModel):
+    measurement_id: str
+    invocation_id: str
+    run_id: str
+    case_id: str
+    retrieval_fault: str
+    question_variant: int
+    relative_error: float
+
+
+class SharedFeatureOut(BaseModel):
+    feature_id: int
+    value_a: float
+    value_b: float
+    annotation: AnnotationOut | None
+
+
+class FeatureComparisonOut(BaseModel):
+    layer: int
+    aligned_on: Literal["final_prompt_token"] = "final_prompt_token"
+    evidence_class: Literal["measured"] = "measured"  # a difference, never a cause
+    a: ComparedSideOut
+    b: ComparedSideOut
+    jaccard: float
+    shared: list[SharedFeatureOut]
+    only_a: list[FeatureOut]
+    only_b: list[FeatureOut]
+
+
 class HealthOut(BaseModel):
     status: Literal["ok"]
 

@@ -14,20 +14,27 @@ from evidence_store.engine import artifact_root, database_url, make_engine, max_
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from feature_analysis.compare import compare_features
 from instrumentation.plan import CaptureError, CapturePlan, build_plan
 from run_registry import captures
+from run_registry import features as feature_registry
 from run_registry import queries as registry_queries
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 from trace_ingest.exporter import make_tracer_provider
 from trace_ingest.queries import list_spans
 
 from blackbox_api.schemas import (
+    AnnotationOut,
     AnswerOut,
     ArtifactOut,
     CaptureJobOut,
     CapturePlanOut,
     CaptureRequest,
+    ComparedSideOut,
     ErrorOut,
+    FeatureComparisonOut,
+    FeatureOut,
+    FeatureSetOut,
     HealthOut,
     InvocationOut,
     MeasurementOut,
@@ -35,6 +42,7 @@ from blackbox_api.schemas import (
     RunCreate,
     RunCreated,
     RunOut,
+    SharedFeatureOut,
     SpanOut,
 )
 
@@ -263,6 +271,125 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
                 raise ApiError(404, "INVOCATION_NOT_FOUND", f"unknown invocation {invocation_id!r}")
             records = captures.list_measurements(conn, invocation_id)
         return [MeasurementOut.model_validate(r) for r in records]
+
+    def _measurement_and_encoding(
+        conn: Connection, measurement_id: str
+    ) -> tuple[captures.MeasurementRecord, feature_registry.EncodingRecord]:
+        measurement = captures.get_measurement(conn, measurement_id)
+        if measurement is None:
+            raise ApiError(404, "MEASUREMENT_NOT_FOUND", f"unknown measurement {measurement_id!r}")
+        encoding = feature_registry.get_encoding(conn, measurement_id)
+        if encoding is None:
+            raise ApiError(
+                404, "ENCODING_NOT_FOUND", "no SAE encoding was captured for this measurement"
+            )
+        return measurement, encoding
+
+    def _annotations(
+        conn: Connection, encoding: feature_registry.EncodingRecord, ids: list[int]
+    ) -> dict[int, AnnotationOut]:
+        found = feature_registry.annotations_for(conn, encoding.sae_release, encoding.layer, ids)
+        return {
+            feature_id: AnnotationOut(
+                label=a.label,
+                status=a.status,  # type: ignore[arg-type]  # constrained by the table CHECK
+                labeling_method=a.labeling_method,
+                corpus_sha256=a.corpus_sha256,
+                evidence=a.evidence,
+            )
+            for feature_id, a in found.items()
+        }
+
+    @app.get(
+        "/v1/measurements/{measurement_id}/features",
+        response_model=FeatureSetOut,
+        responses=_ERRORS,
+    )
+    def get_features(measurement_id: str) -> FeatureSetOut:
+        with engine.connect() as conn:
+            _, encoding = _measurement_and_encoding(conn, measurement_id)
+            labels = _annotations(conn, encoding, [f for f, _ in encoding.features])
+        return FeatureSetOut(
+            measurement_id=measurement_id,
+            sae_release=encoding.sae_release,
+            sae_revision=encoding.sae_revision,
+            layer=encoding.layer,
+            k=encoding.k,
+            relative_error=encoding.relative_error,
+            recon_l2_error=encoding.recon_l2_error,
+            input_l2_norm=encoding.input_l2_norm,
+            features=[
+                FeatureOut(feature_id=f, value=v, annotation=labels.get(f))
+                for f, v in encoding.features
+            ],
+        )
+
+    def _side(
+        conn: Connection,
+        measurement: captures.MeasurementRecord,
+        encoding: feature_registry.EncodingRecord,
+    ) -> ComparedSideOut:
+        sequences = captures.token_sequences(conn, measurement.invocation_id)
+        final_prompt = sequences["prompt"].n_tokens - 1
+        if measurement.token_position != final_prompt:
+            # Runs can tokenize to different lengths; only this position means the same thing.
+            raise ApiError(
+                422,
+                "ALIGNMENT_AMBIGUOUS",
+                f"position {measurement.token_position} is not the final prompt token"
+                f" ({final_prompt})",
+            )
+        invocation = registry_queries.get_invocation(conn, measurement.invocation_id)
+        run = None if invocation is None else registry_queries.get_run(conn, invocation.run_id)
+        if run is None:
+            raise ApiError(404, "INVOCATION_NOT_FOUND", "the measurement has no run")
+        return ComparedSideOut(
+            measurement_id=measurement.id,
+            invocation_id=measurement.invocation_id,
+            run_id=run.id,
+            case_id=run.dataset_case_id,
+            retrieval_fault=run.retrieval_fault,
+            question_variant=run.question_variant,
+            relative_error=encoding.relative_error,
+        )
+
+    @app.get("/v1/feature-comparisons", response_model=FeatureComparisonOut, responses=_ERRORS)
+    def compare(a: str, b: str) -> FeatureComparisonOut:
+        """Features of two activations at the final prompt token of the same SAE layer."""
+        with engine.connect() as conn:
+            measurement_a, encoding_a = _measurement_and_encoding(conn, a)
+            measurement_b, encoding_b = _measurement_and_encoding(conn, b)
+            if (encoding_a.sae_release, encoding_a.layer) != (
+                encoding_b.sae_release,
+                encoding_b.layer,
+            ):
+                raise ApiError(422, "ALIGNMENT_AMBIGUOUS", "different SAE release or layer")
+            side_a = _side(conn, measurement_a, encoding_a)
+            side_b = _side(conn, measurement_b, encoding_b)
+            result = compare_features(encoding_a.features, encoding_b.features)
+            ids = [f for f, _ in encoding_a.features] + [f for f, _ in encoding_b.features]
+            labels = _annotations(conn, encoding_a, ids)
+
+        def features_out(items: tuple[tuple[int, float], ...]) -> list[FeatureOut]:
+            return [FeatureOut(feature_id=f, value=v, annotation=labels.get(f)) for f, v in items]
+
+        return FeatureComparisonOut(
+            layer=encoding_a.layer,
+            a=side_a,
+            b=side_b,
+            jaccard=result.jaccard,
+            shared=[
+                SharedFeatureOut(
+                    feature_id=s.feature_id,
+                    value_a=s.value_a,
+                    value_b=s.value_b,
+                    annotation=labels.get(s.feature_id),
+                )
+                for s in result.shared
+            ],
+            only_a=features_out(result.only_a),
+            only_b=features_out(result.only_b),
+        )
 
     return app
 

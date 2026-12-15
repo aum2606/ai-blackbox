@@ -184,6 +184,23 @@ def record_measurement(
     return measurement_id
 
 
+def _measurement(r: Any) -> MeasurementRecord:
+    return MeasurementRecord(
+        id=r.id,
+        capture_job_id=r.capture_job_id,
+        invocation_id=r.invocation_id,
+        kind=r.kind,
+        hook_name=r.hook_name,
+        layer=r.layer,
+        token_position=r.token_position,
+        artifact_id=r.artifact_id,
+        dtype=r.dtype,
+        shape=json.loads(r.shape_json),
+        summary=json.loads(r.summary_json),
+        created_at=r.created_at,
+    )
+
+
 def list_measurements(conn: Connection, invocation_id: str) -> tuple[MeasurementRecord, ...]:
     rows = conn.execute(
         text(
@@ -193,23 +210,18 @@ def list_measurements(conn: Connection, invocation_id: str) -> tuple[Measurement
         ),
         {"inv": invocation_id},
     )
-    return tuple(
-        MeasurementRecord(
-            id=r.id,
-            capture_job_id=r.capture_job_id,
-            invocation_id=r.invocation_id,
-            kind=r.kind,
-            hook_name=r.hook_name,
-            layer=r.layer,
-            token_position=r.token_position,
-            artifact_id=r.artifact_id,
-            dtype=r.dtype,
-            shape=json.loads(r.shape_json),
-            summary=json.loads(r.summary_json),
-            created_at=r.created_at,
-        )
-        for r in rows
-    )
+    return tuple(_measurement(r) for r in rows)
+
+
+def get_measurement(conn: Connection, measurement_id: str) -> MeasurementRecord | None:
+    r = conn.execute(
+        text(
+            "SELECT m.* FROM measurements m JOIN capture_jobs j ON j.id = m.capture_job_id"
+            " WHERE m.id = :id AND j.status = 'completed'"
+        ),
+        {"id": measurement_id},
+    ).first()
+    return None if r is None else _measurement(r)
 
 
 @dataclass(frozen=True)

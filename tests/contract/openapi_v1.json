@@ -1,6 +1,54 @@
 {
   "components": {
     "schemas": {
+      "AnnotationOut": {
+        "properties": {
+          "corpus_sha256": {
+            "title": "Corpus Sha256",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_class": {
+            "const": "inferred",
+            "default": "inferred",
+            "title": "Evidence Class",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "labeling_method": {
+            "title": "Labeling Method",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unverified",
+              "human_reviewed",
+              "experiment_supported"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "status",
+          "labeling_method",
+          "corpus_sha256",
+          "evidence"
+        ],
+        "title": "AnnotationOut",
+        "type": "object"
+      },
       "AnswerOut": {
         "properties": {
           "captured": {
@@ -253,6 +301,49 @@
         "title": "CaptureRequest",
         "type": "object"
       },
+      "ComparedSideOut": {
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "invocation_id": {
+            "title": "Invocation Id",
+            "type": "string"
+          },
+          "measurement_id": {
+            "title": "Measurement Id",
+            "type": "string"
+          },
+          "question_variant": {
+            "title": "Question Variant",
+            "type": "integer"
+          },
+          "relative_error": {
+            "title": "Relative Error",
+            "type": "number"
+          },
+          "retrieval_fault": {
+            "title": "Retrieval Fault",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "measurement_id",
+          "invocation_id",
+          "run_id",
+          "case_id",
+          "retrieval_fault",
+          "question_variant",
+          "relative_error"
+        ],
+        "title": "ComparedSideOut",
+        "type": "object"
+      },
       "DocumentOut": {
         "properties": {
           "artifact_id": {
@@ -343,6 +434,159 @@
           "error"
         ],
         "title": "ErrorOut",
+        "type": "object"
+      },
+      "FeatureComparisonOut": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/ComparedSideOut"
+          },
+          "aligned_on": {
+            "const": "final_prompt_token",
+            "default": "final_prompt_token",
+            "title": "Aligned On",
+            "type": "string"
+          },
+          "b": {
+            "$ref": "#/components/schemas/ComparedSideOut"
+          },
+          "evidence_class": {
+            "const": "measured",
+            "default": "measured",
+            "title": "Evidence Class",
+            "type": "string"
+          },
+          "jaccard": {
+            "title": "Jaccard",
+            "type": "number"
+          },
+          "layer": {
+            "title": "Layer",
+            "type": "integer"
+          },
+          "only_a": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureOut"
+            },
+            "title": "Only A",
+            "type": "array"
+          },
+          "only_b": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureOut"
+            },
+            "title": "Only B",
+            "type": "array"
+          },
+          "shared": {
+            "items": {
+              "$ref": "#/components/schemas/SharedFeatureOut"
+            },
+            "title": "Shared",
+            "type": "array"
+          }
+        },
+        "required": [
+          "layer",
+          "a",
+          "b",
+          "jaccard",
+          "shared",
+          "only_a",
+          "only_b"
+        ],
+        "title": "FeatureComparisonOut",
+        "type": "object"
+      },
+      "FeatureOut": {
+        "properties": {
+          "annotation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnnotationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feature_id": {
+            "title": "Feature Id",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature_id",
+          "value",
+          "annotation"
+        ],
+        "title": "FeatureOut",
+        "type": "object"
+      },
+      "FeatureSetOut": {
+        "properties": {
+          "evidence_class": {
+            "const": "measured",
+            "default": "measured",
+            "title": "Evidence Class",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureOut"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "input_l2_norm": {
+            "title": "Input L2 Norm",
+            "type": "number"
+          },
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "layer": {
+            "title": "Layer",
+            "type": "integer"
+          },
+          "measurement_id": {
+            "title": "Measurement Id",
+            "type": "string"
+          },
+          "recon_l2_error": {
+            "title": "Recon L2 Error",
+            "type": "number"
+          },
+          "relative_error": {
+            "title": "Relative Error",
+            "type": "number"
+          },
+          "sae_release": {
+            "title": "Sae Release",
+            "type": "string"
+          },
+          "sae_revision": {
+            "title": "Sae Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "measurement_id",
+          "sae_release",
+          "sae_revision",
+          "layer",
+          "k",
+          "relative_error",
+          "recon_l2_error",
+          "input_l2_norm",
+          "features"
+        ],
+        "title": "FeatureSetOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -776,6 +1020,40 @@
         "title": "RunOut",
         "type": "object"
       },
+      "SharedFeatureOut": {
+        "properties": {
+          "annotation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnnotationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feature_id": {
+            "title": "Feature Id",
+            "type": "integer"
+          },
+          "value_a": {
+            "title": "Value A",
+            "type": "number"
+          },
+          "value_b": {
+            "title": "Value B",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature_id",
+          "value_a",
+          "value_b",
+          "annotation"
+        ],
+        "title": "SharedFeatureOut",
+        "type": "object"
+      },
       "SpanOut": {
         "properties": {
           "end_time": {
@@ -985,6 +1263,65 @@
         "summary": "Get Capture"
       }
     },
+    "/v1/feature-comparisons": {
+      "get": {
+        "description": "Features of two activations at the final prompt token of the same SAE layer.",
+        "operationId": "compare_v1_feature_comparisons_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "title": "B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureComparisonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare"
+      }
+    },
     "/v1/health": {
       "get": {
         "operationId": "health_v1_health_get",
@@ -1164,6 +1501,55 @@
           }
         },
         "summary": "List Measurements"
+      }
+    },
+    "/v1/measurements/{measurement_id}/features": {
+      "get": {
+        "operationId": "get_features_v1_measurements__measurement_id__features_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "measurement_id",
+            "required": true,
+            "schema": {
+              "title": "Measurement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureSetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Features"
       }
     },
     "/v1/runs": {
