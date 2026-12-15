@@ -1,11 +1,17 @@
-"""Run one queued capture job: ``python -m experiment_worker`` (needs `uv sync --group neural`)."""
+"""Background model work (needs `uv sync --group neural`).
 
+``python -m experiment_worker``                    runs one queued capture job
+``python -m experiment_worker annotate --layer 3`` builds candidate feature labels for a layer
+"""
+
+import argparse
 import os
 
 from evidence_store.engine import artifact_root, database_url, make_engine
-from feature_analysis.release import FeatureAdapter
+from feature_analysis.release import SUPPORTED_LAYERS, FeatureAdapter
 from instrumentation.plan import CaptureAdapter
 
+from experiment_worker.annotate import PromptEncoder, annotate
 from experiment_worker.worker import DEFAULT_TIMEOUT_SECONDS, run_once
 
 
@@ -21,10 +27,49 @@ def _load_sae(layer: int) -> FeatureAdapter:
     return TopKSAE.from_pretrained(layer)
 
 
+def load_prompt_encoder(layer: int) -> PromptEncoder:
+    from feature_analysis.sae import TopKSAE  # imports torch
+    from instrumentation.pythia import PythiaAdapter
+
+    adapter, sae = PythiaAdapter(), TopKSAE.from_pretrained(layer)
+
+    def encode(prompt: str) -> list[tuple[str, list[tuple[int, float]]]]:
+        token_ids = adapter.tokenize(prompt)
+        _, outputs = adapter.layer_outputs(token_ids, {layer})
+        values, indices = sae.encode(outputs[layer])
+        return [
+            (
+                adapter.decode([token]),
+                [
+                    (int(f), float(v))
+                    for v, f in zip(values[i], indices[i], strict=True)
+                    if float(v) > 0
+                ],
+            )
+            for i, token in enumerate(token_ids)
+        ]
+
+    return encode
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(prog="experiment_worker")
+    commands = parser.add_subparsers(dest="command")
+    labels = commands.add_parser("annotate", help="label SAE features from the fixture prompts")
+    labels.add_argument("--layer", type=int, choices=SUPPORTED_LAYERS, required=True)
+    args = parser.parse_args()
+    engine = make_engine(database_url())
+
+    if args.command == "annotate":
+        from demo_rag.corpus import corpus_prompts
+
+        count = annotate(engine, corpus_prompts(), load_prompt_encoder(args.layer), args.layer)
+        print(f"labelled {count} features at layer {args.layer} (status: unverified)")
+        return
+
     timeout = int(os.environ.get("WORKER_JOB_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS)))
     result = run_once(
-        make_engine(database_url()),
+        engine,
         artifact_root(),
         _load_adapter,
         timeout_seconds=timeout,
