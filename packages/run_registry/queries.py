@@ -48,6 +48,7 @@ class RunRecord:
     task_id: str
     dataset_case_id: str
     retrieval_fault: str
+    question_variant: int
     trace_id: str | None
     status: str
     error_type: str | None
@@ -142,6 +143,7 @@ def get_run(conn: Connection, run_id: str) -> RunRecord | None:
         task_id=run.task_id,
         dataset_case_id=run.dataset_case_id,
         retrieval_fault=run.retrieval_fault,
+        question_variant=run.question_variant,
         trace_id=run.trace_id,
         status=run.status,
         error_type=run.error_type,

@@ -83,7 +83,7 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
 
     @app.exception_handler(FixtureError)
     async def _fixture_error(request: Request, err: FixtureError) -> JSONResponse:
-        status = 404 if err.code == "CASE_NOT_FOUND" else 500
+        status = {"CASE_NOT_FOUND": 404, "QUESTION_VARIANT_INVALID": 422}.get(err.code, 500)
         return _error(request, status, err.code, str(err))
 
     @app.exception_handler(CaptureError)
@@ -115,6 +115,7 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
             body.case_id,
             body.retrieval_fault,
             capture_content=body.capture_content,
+            question_variant=body.question_variant,
         )
         return RunCreated(
             run_id=result.run_id,
@@ -138,6 +139,7 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
             task_id=run.task_id,
             case_id=run.dataset_case_id,
             retrieval_fault=run.retrieval_fault,
+            question_variant=run.question_variant,
             trace_id=run.trace_id,
             status=run.status,
             error_type=run.error_type,

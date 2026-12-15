@@ -12,6 +12,7 @@ class RunCreate(BaseModel):
     retrieval_fault: Literal["none", "stale_version"] = "none"
     # Off by default: answer and document text are stored only on explicit opt-in (ADR-007).
     capture_content: bool = False
+    question_variant: Literal[0, 1, 2] = 0  # 0 is the original wording; 1 and 2 are paraphrases
 
 
 class RunCreated(BaseModel):
@@ -90,6 +91,7 @@ class RunOut(BaseModel):
     task_id: str
     case_id: str
     retrieval_fault: str
+    question_variant: int
     trace_id: str | None
     status: str
     error_type: str | None

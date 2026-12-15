@@ -17,6 +17,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="demo_rag", description="Run one stale-document case")
     parser.add_argument("--case", required=True)
     parser.add_argument("--fault", choices=["none", "stale_version"], default="none")
+    parser.add_argument(
+        "--question-variant",
+        type=int,
+        choices=[0, 1, 2],
+        default=0,
+        help="0 is the original question, 1 and 2 are paraphrases",
+    )
     parser.add_argument("--capture-content", action="store_true", help="store the answer text")
     parser.add_argument(
         "--model",
@@ -44,6 +51,7 @@ def main() -> None:
             args.fault,
             capture_content=args.capture_content,
             backend=backend,
+            question_variant=args.question_variant,
         )
     except FixtureError as err:
         raise SystemExit(f"{err.code}: {err}") from err

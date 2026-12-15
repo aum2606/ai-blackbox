@@ -124,11 +124,12 @@ def run_case(
     fault: RetrievalFault,
     *,
     capture_content: bool = False,
+    question_variant: int = 0,
     fixture_root: Path = DEFAULT_ROOT,
     backend: Backend = FIXTURE_BACKEND,
 ) -> RunResult:
     # Fixture errors (unknown case, tampered files) propagate before any run is created.
-    case = load_case(case_id, fixture_root)
+    case = load_case(case_id, fixture_root, question_variant=question_variant)
     with engine.begin() as conn:
         document_artifacts = {
             d.version: put_bytes(
@@ -156,6 +157,7 @@ def run_case(
             dataset_case_id=case_id,
             retrieval_fault=fault,
             capture_content=capture_content,
+            question_variant=question_variant,
         )
 
     status, answer = "failed", None

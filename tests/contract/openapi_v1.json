@@ -591,6 +591,16 @@
             "title": "Case Id",
             "type": "string"
           },
+          "question_variant": {
+            "default": 0,
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "title": "Question Variant",
+            "type": "integer"
+          },
           "retrieval_fault": {
             "default": "none",
             "enum": [
@@ -695,6 +705,10 @@
             ],
             "title": "Is Correct"
           },
+          "question_variant": {
+            "title": "Question Variant",
+            "type": "integer"
+          },
           "retrieval_fault": {
             "title": "Retrieval Fault",
             "type": "string"
@@ -746,6 +760,7 @@
           "task_id",
           "case_id",
           "retrieval_fault",
+          "question_variant",
           "trace_id",
           "status",
           "error_type",

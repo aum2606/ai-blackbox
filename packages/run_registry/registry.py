@@ -86,13 +86,14 @@ def create_run(
     dataset_case_id: str,
     retrieval_fault: str,
     capture_content: bool,
+    question_variant: int = 0,
 ) -> str:
     run_id = _new_id("run")
     conn.execute(
         text(
             "INSERT INTO runs (id, task_id, dataset_case_id, retrieval_fault, status,"
-            " capture_content, started_at) VALUES (:id, :task_id, :case_id, :fault, 'running',"
-            " :capture, :now)"
+            " capture_content, started_at, question_variant) VALUES (:id, :task_id, :case_id,"
+            " :fault, 'running', :capture, :now, :variant)"
         ),
         {
             "id": run_id,
@@ -101,6 +102,7 @@ def create_run(
             "fault": retrieval_fault,
             "capture": int(capture_content),
             "now": _now(),
+            "variant": question_variant,
         },
     )
     return run_id

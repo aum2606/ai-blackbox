@@ -94,3 +94,16 @@ def test_tampered_artifact_is_reported_not_hidden(client: TestClient, artifact_r
     )
     bad = client.get(f"/v1/artifacts/{artifact_id}").json()
     assert bad["verified"] is False and bad["integrity_error"] == "ARTIFACT_INTEGRITY_ERROR"
+
+
+def test_paraphrased_question_variant_is_recorded(client: TestClient) -> None:
+    run_id = client.post("/v1/runs", json={"case_id": "case_0007", "question_variant": 2}).json()[
+        "run_id"
+    ]
+    run = client.get(f"/v1/runs/{run_id}").json()
+    assert run["question_variant"] == 2 and run["is_correct"] is True
+    _error(
+        client.post("/v1/runs", json={"case_id": "case_0007", "question_variant": 3}),
+        422,
+        "VALIDATION_ERROR",
+    )
