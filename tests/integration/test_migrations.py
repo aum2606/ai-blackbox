@@ -11,6 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PHASE1_TABLES = {"runs", "documents", "model_invocations", "retrieval_results", "spans"}
 PHASE2_TABLES = {"artifacts", "artifact_lineage", "trace_events"}
 PHASE3_TABLES = {"token_sequences", "capture_jobs", "measurements"}
+PHASE4_TABLES = {"sae_encodings", "feature_annotations"}
 
 
 @pytest.fixture
@@ -29,7 +30,9 @@ def test_upgrade_then_downgrade(db_url: str) -> None:
     config = _alembic(db_url)
     command.upgrade(config, "head")
     engine = make_engine(db_url)
-    assert PHASE1_TABLES | PHASE2_TABLES | PHASE3_TABLES <= set(inspect(engine).get_table_names())
+    assert PHASE1_TABLES | PHASE2_TABLES | PHASE3_TABLES | PHASE4_TABLES <= set(
+        inspect(engine).get_table_names()
+    )
     engine.dispose()
 
     command.downgrade(config, "base")
@@ -100,4 +103,14 @@ def test_measurement_requires_an_existing_artifact_and_job(db_url: str) -> None:
                 " VALUES ('m','job_x','inv_x','activation','h',0,'art_x','float32','[1]','{}','t')"
             )
         )
+    engine.dispose()
+
+
+def test_phase4_downgrade_removes_features_and_question_variant(db_url: str) -> None:
+    config = _alembic(db_url)
+    command.upgrade(config, "head")
+    command.downgrade(config, "0003")
+    engine = make_engine(db_url)
+    assert not PHASE4_TABLES & set(inspect(engine).get_table_names())
+    assert "question_variant" not in {c["name"] for c in inspect(engine).get_columns("runs")}
     engine.dispose()
