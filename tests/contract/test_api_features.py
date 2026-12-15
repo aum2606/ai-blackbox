@@ -74,6 +74,11 @@ def _measurements(
     return {m["token_position"]: m["id"] for m in listed}
 
 
+def _invocation_of(engine: Engine) -> str:
+    with engine.connect() as conn:
+        return str(conn.execute(text("SELECT id FROM model_invocations")).scalar_one())
+
+
 @pytest.fixture
 def client(engine: Engine, artifact_root: Path) -> TestClient:
     return TestClient(create_app(engine, artifact_root))
@@ -115,6 +120,8 @@ def test_comparison_is_aligned_at_the_final_prompt_token_only(
     client: TestClient, engine: Engine, artifact_root: Path, stub_backend: Backend
 ) -> None:
     a = _measurements(client, engine, artifact_root, stub_backend, "a", [0, 2])
+    listed = client.get(f"/v1/invocations/{_invocation_of(engine)}/measurements").json()
+    assert {m["token_position"]: m["final_prompt_token"] for m in listed} == {0: False, 2: True}
     b = _measurements(client, engine, artifact_root, stub_backend, "b", [0, 2])
     result = client.get("/v1/feature-comparisons", params={"a": a[2], "b": b[2]}).json()
     assert result["evidence_class"] == "measured"

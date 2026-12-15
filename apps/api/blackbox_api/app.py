@@ -270,7 +270,14 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
             if registry_queries.get_invocation(conn, invocation_id) is None:
                 raise ApiError(404, "INVOCATION_NOT_FOUND", f"unknown invocation {invocation_id!r}")
             records = captures.list_measurements(conn, invocation_id)
-        return [MeasurementOut.model_validate(r) for r in records]
+            prompt = captures.token_sequences(conn, invocation_id).get("prompt")
+        final = None if prompt is None else prompt.n_tokens - 1
+        return [
+            MeasurementOut.model_validate(r).model_copy(
+                update={"final_prompt_token": r.token_position == final}
+            )
+            for r in records
+        ]
 
     def _measurement_and_encoding(
         conn: Connection, measurement_id: str

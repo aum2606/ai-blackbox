@@ -145,6 +145,7 @@ class MeasurementOut(_FromRecord):
     shape: list[int]
     summary: dict[str, Any]
     evidence_class: Literal["measured"] = "measured"  # a number read from the model, not a label
+    final_prompt_token: bool = False  # the one position that is comparable across runs
 
 
 class AnnotationOut(BaseModel):

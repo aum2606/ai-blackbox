@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchCapture, fetchMeasurements } from "./api";
+import { FeatureExplorer } from "./FeatureExplorer";
 import type { CaptureJobOut, InvocationOut, MeasurementOut } from "./types";
 
 type State =
@@ -78,6 +79,7 @@ export function NeuralExplorer({ invocation }: { invocation: InvocationOut }) {
         </tbody>
       </table>
       <p>These are measured activation sizes. They are not an explanation of the model's reasoning.</p>
+      <FeatureExplorer activations={activations} />
     </>
   );
 }

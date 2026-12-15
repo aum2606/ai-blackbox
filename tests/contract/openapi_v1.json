@@ -742,6 +742,11 @@
             "title": "Evidence Class",
             "type": "string"
           },
+          "final_prompt_token": {
+            "default": false,
+            "title": "Final Prompt Token",
+            "type": "boolean"
+          },
           "hook_name": {
             "title": "Hook Name",
             "type": "string"

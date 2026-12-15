@@ -56,6 +56,7 @@ export interface MeasurementOut {
   shape: number[];
   summary: Record<string, number>;
   evidence_class: "measured";
+  final_prompt_token: boolean; // the only position comparable across runs
 }
 
 export interface CaptureJobOut {
@@ -63,11 +64,66 @@ export interface CaptureJobOut {
   invocation_id: string;
   status: "queued" | "running" | "completed" | "failed" | "blocked_resource";
   error_type: string | null;
-  plan: { hooks: string[]; positions: number[]; include_logits: boolean };
+  plan: { hooks: string[]; positions: number[]; include_logits: boolean; sae: boolean };
   replay: Record<string, unknown> | null;
   created_at: string;
   started_at: string | null;
   ended_at: string | null;
+}
+
+export interface AnnotationOut {
+  label: string;
+  status: "unverified" | "human_reviewed" | "experiment_supported";
+  labeling_method: string;
+  corpus_sha256: string;
+  evidence: Record<string, unknown>[];
+  evidence_class: "inferred";
+}
+
+export interface FeatureOut {
+  feature_id: number;
+  value: number;
+  annotation: AnnotationOut | null;
+}
+
+export interface FeatureSetOut {
+  measurement_id: string;
+  sae_release: string;
+  sae_revision: string;
+  layer: number;
+  k: number;
+  relative_error: number;
+  recon_l2_error: number;
+  input_l2_norm: number;
+  evidence_class: "measured";
+  features: FeatureOut[];
+}
+
+export interface ComparedSideOut {
+  measurement_id: string;
+  invocation_id: string;
+  run_id: string;
+  case_id: string;
+  retrieval_fault: string;
+  question_variant: number;
+  relative_error: number;
+}
+
+export interface FeatureComparisonOut {
+  layer: number;
+  aligned_on: "final_prompt_token";
+  evidence_class: "measured";
+  a: ComparedSideOut;
+  b: ComparedSideOut;
+  jaccard: number;
+  shared: {
+    feature_id: number;
+    value_a: number;
+    value_b: number;
+    annotation: AnnotationOut | null;
+  }[];
+  only_a: FeatureOut[];
+  only_b: FeatureOut[];
 }
 
 export interface SpanOut {
@@ -92,6 +148,7 @@ export interface RunOut {
   task_id: string;
   case_id: string;
   retrieval_fault: string;
+  question_variant: number;
   trace_id: string | null;
   status: string;
   error_type: string | null;

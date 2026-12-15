@@ -1,4 +1,12 @@
-import type { ApiErrorBody, ArtifactOut, CaptureJobOut, MeasurementOut, RunOut } from "./types";
+import type {
+  ApiErrorBody,
+  ArtifactOut,
+  CaptureJobOut,
+  FeatureComparisonOut,
+  FeatureSetOut,
+  MeasurementOut,
+  RunOut,
+} from "./types";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -35,3 +43,12 @@ export const fetchMeasurements = (invocationId: string, signal: AbortSignal) =>
 
 export const fetchCapture = (jobId: string, signal: AbortSignal) =>
   getJson<CaptureJobOut>(`/v1/captures/${encodeURIComponent(jobId)}`, signal);
+
+export const fetchFeatures = (measurementId: string, signal: AbortSignal) =>
+  getJson<FeatureSetOut>(`/v1/measurements/${encodeURIComponent(measurementId)}/features`, signal);
+
+export const fetchComparison = (a: string, b: string, signal: AbortSignal) =>
+  getJson<FeatureComparisonOut>(
+    `/v1/feature-comparisons?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
+    signal,
+  );
