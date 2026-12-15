@@ -13,3 +13,4 @@ Decisions come from ADD v1.1 §16 (ADR-001..008) plus later additions. A deviati
 - [ADR-009 Deterministic fixture model for Phase 1](adr-009.md) (proposed)
 - [ADR-010 Phase 2 builds only what runs produce](adr-010.md)
 - [ADR-011 Pythia-70m-deduped with PyTorch hooks](adr-011.md)
+- [ADR-012 Phase 4 SAE, labels and paraphrases](adr-012.md)
