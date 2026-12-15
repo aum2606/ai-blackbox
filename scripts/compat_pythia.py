@@ -6,13 +6,13 @@ that hooks are read-only and patchable, and writes the report plus a small golde
 
 import json
 import platform
-import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 import torch
 import transformers
+from instrumentation.resources import peak_rss_mb
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 MODEL_ID = "EleutherAI/pythia-70m-deduped"
@@ -27,37 +27,6 @@ PATCH_LAYER = 3
 REPO = Path(__file__).resolve().parents[1]
 REPORT = REPO / "docs" / "compatibility" / "pythia-70m-deduped.md"
 GOLDEN = REPO / "tests" / "neural" / "golden_pythia_70m.json"
-
-
-def peak_rss_mb() -> float:
-    if sys.platform == "win32":
-        import ctypes
-        from ctypes import wintypes
-
-        class Counters(ctypes.Structure):
-            _fields_ = [  # noqa: RUF012 - ctypes layout
-                ("cb", wintypes.DWORD),
-                ("PageFaultCount", wintypes.DWORD),
-                ("PeakWorkingSetSize", ctypes.c_size_t),
-                *[(n, ctypes.c_size_t) for n in ("a", "b", "c", "d", "e", "f", "g")],
-            ]
-
-        counters = Counters()
-        counters.cb = ctypes.sizeof(Counters)
-        kernel32, psapi = ctypes.windll.kernel32, ctypes.windll.psapi  # type: ignore[attr-defined]
-        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
-        psapi.GetProcessMemoryInfo.argtypes = [
-            wintypes.HANDLE,
-            ctypes.POINTER(Counters),
-            wintypes.DWORD,
-        ]
-        psapi.GetProcessMemoryInfo(
-            kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb
-        )
-        return counters.PeakWorkingSetSize / 2**20
-    import resource
-
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
 
 
 def layer_hidden(output: object) -> torch.Tensor:

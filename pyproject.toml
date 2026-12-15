@@ -62,6 +62,7 @@ packages = [
     "apps/demo_rag/demo_rag",
     "workers/experiment_worker/experiment_worker",
     "packages/evidence_store",
+    "packages/feature_analysis",
     "packages/instrumentation",
     "packages/run_registry",
     "packages/trace_schema",

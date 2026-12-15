@@ -19,7 +19,7 @@ _UP = [
       layer INTEGER NOT NULL,
       k INTEGER NOT NULL,
       features_json TEXT NOT NULL,
-      fvu REAL NOT NULL,
+      relative_error REAL NOT NULL,
       recon_l2_error REAL NOT NULL,
       input_l2_norm REAL NOT NULL,
       created_at TEXT NOT NULL,

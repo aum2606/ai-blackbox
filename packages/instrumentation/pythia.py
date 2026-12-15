@@ -71,22 +71,29 @@ class PythiaAdapter:
     def logits(self, token_ids: list[int]) -> torch.Tensor:
         return self._forward(token_ids)
 
-    def capture(self, token_ids: list[int], plan: CapturePlan) -> CaptureData:
-        baseline = self._forward(token_ids)
-        positions = list(plan.positions)
+    def layer_outputs(
+        self, token_ids: list[int], layers: set[int]
+    ) -> tuple[torch.Tensor, dict[int, torch.Tensor]]:
+        """One hooked pass: logits plus each layer's residual output [n_tokens, d_model]."""
         captured: dict[int, torch.Tensor] = {}
         handles = []
-        for layer in {hook_layer(h) for h in plan.hooks}:
+        for layer in layers:
 
             def read_only(_module: Any, _inputs: Any, output: Any, layer: int = layer) -> None:
-                captured[layer] = _hidden(output)[0, positions, :].detach().clone()
+                captured[layer] = _hidden(output)[0].detach().clone()
 
             handles.append(self._model.gpt_neox.layers[layer].register_forward_hook(read_only))
         try:
-            hooked = self._forward(token_ids)
+            logits = self._forward(token_ids)
         finally:
             for handle in handles:
                 handle.remove()
+        return logits, captured
+
+    def capture(self, token_ids: list[int], plan: CapturePlan) -> CaptureData:
+        baseline = self._forward(token_ids)
+        positions = list(plan.positions)
+        hooked, captured = self.layer_outputs(token_ids, {hook_layer(h) for h in plan.hooks})
         max_diff = float((hooked - baseline).abs().max().item())
         if max_diff > READ_ONLY_TOLERANCE:
             raise CaptureError(
@@ -94,10 +101,10 @@ class PythiaAdapter:
             )
         measurements = [
             _measurement(
-                "activation", hook, hook_layer(hook), position, captured[hook_layer(hook)][i]
+                "activation", hook, hook_layer(hook), position, captured[hook_layer(hook)][position]
             )
             for hook in plan.hooks
-            for i, position in enumerate(positions)
+            for position in positions
         ]
         if plan.include_logits:
             measurements += [
