@@ -12,8 +12,15 @@ from pathlib import Path
 from typing import Any
 
 from evidence_store.artifacts import ArtifactError, get_verified, put_bytes
+from feature_analysis.release import (
+    SAE_K,
+    SAE_RELEASE,
+    SAE_REVISION,
+    FeatureAdapter,
+    FeatureEncoding,
+)
 from instrumentation.plan import CaptureAdapter, CaptureData, CaptureError, CapturePlan
-from run_registry import captures
+from run_registry import captures, features
 from sqlalchemy import Engine
 
 DEFAULT_TIMEOUT_SECONDS = 600
@@ -40,12 +47,27 @@ def _replay_record(
     }
 
 
+def _encode(
+    data: CaptureData, sae_factory: Callable[[int], FeatureAdapter]
+) -> dict[int, FeatureEncoding]:
+    """Encodings by measurement index, one SAE layer loaded at a time."""
+    encodings: dict[int, FeatureEncoding] = {}
+    activations = [(i, m) for i, m in enumerate(data.measurements) if m.kind == "activation"]
+    for layer in sorted({m.layer for _, m in activations if m.layer is not None}):
+        adapter = sae_factory(layer)
+        for index, measurement in activations:
+            if measurement.layer == layer:
+                encodings[index] = adapter.encode_payload(measurement.payload)
+    return encodings
+
+
 def run_once(
     engine: Engine,
     artifact_root: Path,
     adapter_factory: Callable[[], CaptureAdapter],
     *,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+    sae_factory: Callable[[int], FeatureAdapter] | None = None,
 ) -> WorkResult:
     with engine.begin() as conn:
         captures.recover_stale(conn)
@@ -68,15 +90,24 @@ def run_once(
             adapter = adapter_factory()
         except (OSError, ImportError):  # missing download, no network, or no neural group
             return fail("MODEL_ASSET_UNAVAILABLE")
+        plan = CapturePlan.from_json(job.plan_json)
         started = time.perf_counter()
-        data = adapter.capture(prompt_ids + output_ids, CapturePlan.from_json(job.plan_json))
+        data = adapter.capture(prompt_ids + output_ids, plan)
+        encodings: dict[int, FeatureEncoding] = {}
+        if plan.sae:
+            if sae_factory is None:
+                return fail("MODEL_ASSET_UNAVAILABLE")
+            try:
+                encodings = _encode(data, sae_factory)
+            except (OSError, ImportError):
+                return fail("MODEL_ASSET_UNAVAILABLE")
         elapsed = time.perf_counter() - started
         if elapsed > timeout_seconds:
             # shortcut: checked after the fact; a hung capture is not interrupted. Upgrade to a
             # subprocess with a hard kill if jobs ever run long.
             return fail("JOB_TIMEOUT")
         with engine.begin() as conn:
-            for m in data.measurements:
+            for index, m in enumerate(data.measurements):
                 artifact_id = put_bytes(
                     conn,
                     artifact_root,
@@ -87,7 +118,7 @@ def run_once(
                     dtype=m.dtype,
                     shape_json=json.dumps(m.shape),
                 )
-                captures.record_measurement(
+                measurement_id = captures.record_measurement(
                     conn,
                     job_id=job.id,
                     invocation_id=job.invocation_id,
@@ -100,6 +131,20 @@ def run_once(
                     shape=m.shape,
                     summary=m.summary,
                 )
+                if index in encodings:
+                    encoding = encodings[index]
+                    features.record_encoding(
+                        conn,
+                        measurement_id=measurement_id,
+                        sae_release=SAE_RELEASE,
+                        sae_revision=SAE_REVISION,
+                        layer=m.layer,  # type: ignore[arg-type]  # activations always have one
+                        k=SAE_K,
+                        features=list(encoding.features),
+                        relative_error=encoding.relative_error,
+                        recon_l2_error=encoding.recon_l2_error,
+                        input_l2_norm=encoding.input_l2_norm,
+                    )
             captures.complete_job(
                 conn, job.id, _replay_record(data, output_ids, len(prompt_ids), elapsed)
             )

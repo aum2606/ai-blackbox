@@ -9,6 +9,7 @@ from demo_rag.backends import Backend
 from demo_rag.pipeline import run_case
 from evidence_store.artifacts import get_verified
 from experiment_worker.worker import run_once
+from feature_analysis.release import SAE_REVISION, FeatureEncoding
 from instrumentation.plan import (
     CaptureAdapter,
     CaptureData,
@@ -17,7 +18,7 @@ from instrumentation.plan import (
     CapturePlan,
     build_plan,
 )
-from run_registry import captures
+from run_registry import captures, features
 from sqlalchemy import Engine, text
 from trace_ingest.exporter import make_tracer_provider
 
@@ -180,3 +181,57 @@ def test_replay_record_is_json_serialisable(
     with engine.connect() as conn:
         raw = conn.execute(text("SELECT replay_json FROM capture_jobs")).scalar_one()
     assert json.loads(raw)["device"] == "cpu"
+
+
+class StubSAE:
+    def __init__(self, layer: int) -> None:
+        self.layer = layer
+
+    def encode_payload(self, payload: bytes) -> FeatureEncoding:
+        assert payload == b"tensor-bytes"
+        return FeatureEncoding(((7, 1.5), (9, 0.5)), 0.1, 0.2, 3.0)
+
+
+def _queue_sae_job(engine: Engine, invocation_id: str) -> str:
+    plan = build_plan([HOOK], [-1], include_logits=False, n_tokens=5, sae=True)
+    with engine.begin() as conn:
+        job, _ = captures.create_job(
+            conn,
+            invocation_id=invocation_id,
+            plan_json=plan.canonical_json(),
+            plan_sha256=plan.sha256,
+        )
+    return job.id
+
+
+def test_sae_capture_stores_top_k_features_with_diagnostics(
+    engine: Engine, artifact_root: Path, queued: tuple[str, captures.JobRecord]
+) -> None:
+    invocation_id, _ = queued
+    run_once(engine, artifact_root, _factory(GoodAdapter()))  # the plain job: no encodings
+    job_id = _queue_sae_job(engine, invocation_id)
+    result = run_once(engine, artifact_root, _factory(GoodAdapter()), sae_factory=StubSAE)
+    assert (result.job_id, result.status) == (job_id, "completed")
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT * FROM sae_encodings")).all()
+        (measurement_id,) = [r.measurement_id for r in rows]
+        stored = features.get_encoding(conn, measurement_id)
+    assert stored is not None and stored.features == [(7, 1.5), (9, 0.5)]
+    assert (stored.layer, stored.k, stored.relative_error) == (3, 16, 0.1)
+    assert stored.sae_revision == SAE_REVISION
+
+
+def test_missing_sae_fails_the_job_and_stores_nothing(
+    engine: Engine, artifact_root: Path, queued: tuple[str, captures.JobRecord]
+) -> None:
+    invocation_id, _ = queued
+    run_once(engine, artifact_root, _factory(GoodAdapter()))
+    _queue_sae_job(engine, invocation_id)
+
+    def unavailable(layer: int) -> StubSAE:
+        raise OSError("not downloaded")
+
+    result = run_once(engine, artifact_root, _factory(GoodAdapter()), sae_factory=unavailable)
+    assert (result.status, result.error_type) == ("failed", "MODEL_ASSET_UNAVAILABLE")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM sae_encodings")).scalar_one() == 0

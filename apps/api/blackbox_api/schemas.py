@@ -109,12 +109,14 @@ class CaptureRequest(BaseModel):
     hooks: list[str]
     token_positions: list[int]  # negative values count from the end of prompt + output
     include_logits: bool = False
+    sae: bool = False  # also encode activations with the pinned SAE (ADR-012)
 
 
 class CapturePlanOut(BaseModel):
     hooks: list[str]
     positions: list[int]  # resolved absolute positions
     include_logits: bool
+    sae: bool
 
 
 class CaptureJobOut(BaseModel):

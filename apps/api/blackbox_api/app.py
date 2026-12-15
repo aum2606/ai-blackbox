@@ -196,6 +196,7 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
                 hooks=list(plan.hooks),
                 positions=list(plan.positions),
                 include_logits=plan.include_logits,
+                sae=plan.sae,
             ),
             replay=job.replay,
             created_at=job.created_at,
@@ -228,6 +229,7 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
                 body.hooks,
                 body.token_positions,
                 include_logits=body.include_logits,
+                sae=body.sae,
                 n_tokens=sequences["prompt"].n_tokens + sequences["output"].n_tokens,
                 max_bytes=max_capture_bytes(),
             )

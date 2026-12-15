@@ -43,21 +43,27 @@ class CapturePlan:
     hooks: tuple[str, ...]
     positions: tuple[int, ...]  # absolute token positions, sorted and unique
     include_logits: bool
+    sae: bool = False  # also encode each activation with the pinned SAE
 
     def canonical_json(self) -> str:
-        return json.dumps(
-            {
-                "hooks": list(self.hooks),
-                "positions": list(self.positions),
-                "include_logits": self.include_logits,
-            },
-            sort_keys=True,
-        )
+        fields: dict[str, Any] = {
+            "hooks": list(self.hooks),
+            "positions": list(self.positions),
+            "include_logits": self.include_logits,
+        }
+        if self.sae:  # omitted when off, so plans stored before Phase 4 keep the same hash
+            fields["sae"] = True
+        return json.dumps(fields, sort_keys=True)
 
     @classmethod
     def from_json(cls, value: str) -> "CapturePlan":
         raw = json.loads(value)
-        return cls(tuple(raw["hooks"]), tuple(raw["positions"]), bool(raw["include_logits"]))
+        return cls(
+            tuple(raw["hooks"]),
+            tuple(raw["positions"]),
+            bool(raw["include_logits"]),
+            bool(raw.get("sae", False)),
+        )
 
     @property
     def sha256(self) -> str:
@@ -87,6 +93,7 @@ def build_plan(
     *,
     include_logits: bool,
     n_tokens: int,
+    sae: bool = False,
     max_bytes: int = DEFAULT_MAX_CAPTURE_BYTES,
 ) -> CapturePlan:
     """Validate against the registry and token count; negative positions count from the end."""
@@ -102,7 +109,7 @@ def build_plan(
                 "POSITION_OUT_OF_RANGE", f"position {position} is outside 0..{n_tokens - 1}"
             )
         resolved.add(absolute)
-    plan = CapturePlan(tuple(sorted(set(hooks))), tuple(sorted(resolved)), include_logits)
+    plan = CapturePlan(tuple(sorted(set(hooks))), tuple(sorted(resolved)), include_logits, sae)
     if estimate_bytes(plan) > max_bytes:
         raise CaptureError(
             "CAPTURE_TOO_LARGE", f"estimated {estimate_bytes(plan)} bytes exceeds {max_bytes}"

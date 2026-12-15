@@ -203,12 +203,17 @@
             },
             "title": "Positions",
             "type": "array"
+          },
+          "sae": {
+            "title": "Sae",
+            "type": "boolean"
           }
         },
         "required": [
           "hooks",
           "positions",
-          "include_logits"
+          "include_logits",
+          "sae"
         ],
         "title": "CapturePlanOut",
         "type": "object"
@@ -226,6 +231,11 @@
           "include_logits": {
             "default": false,
             "title": "Include Logits",
+            "type": "boolean"
+          },
+          "sae": {
+            "default": false,
+            "title": "Sae",
             "type": "boolean"
           },
           "token_positions": {
