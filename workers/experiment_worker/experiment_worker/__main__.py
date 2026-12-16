@@ -1,6 +1,6 @@
 """Background model work (needs `uv sync --group neural`).
 
-``python -m experiment_worker``                    runs one queued capture job
+``python -m experiment_worker``                    runs one queued capture, else one experiment
 ``python -m experiment_worker annotate --layer 3`` builds candidate feature labels for a layer
 """
 
@@ -8,11 +8,19 @@ import argparse
 import os
 
 from evidence_store.engine import artifact_root, database_url, make_engine
+from experiment_engine.runner import PatchAdapter
 from feature_analysis.release import SUPPORTED_LAYERS, FeatureAdapter
 from instrumentation.plan import CaptureAdapter
 
 from experiment_worker.annotate import PromptEncoder, annotate
+from experiment_worker.experiments import run_experiment_once
 from experiment_worker.worker import DEFAULT_TIMEOUT_SECONDS, run_once
+
+
+def _load_patch_adapter() -> PatchAdapter:
+    from instrumentation.pythia import PythiaAdapter  # imports torch
+
+    return PythiaAdapter()
 
 
 def _load_adapter() -> CaptureAdapter:
@@ -75,6 +83,10 @@ def main() -> None:
         timeout_seconds=timeout,
         sae_factory=_load_sae,
     )
+    if result.job_id is None:  # no capture waiting: take one experiment
+        result = run_experiment_once(
+            engine, artifact_root(), _load_patch_adapter, timeout_seconds=timeout
+        )
     print(f"job:    {result.job_id or '-'}")
     print(f"status: {result.status}" + (f" ({result.error_type})" if result.error_type else ""))
 
