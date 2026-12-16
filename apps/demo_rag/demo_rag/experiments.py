@@ -4,6 +4,10 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
+from experiment_engine.manifest import Encoder, resolve_manifest
+from run_registry import experiments as registry
+from sqlalchemy import Engine
+
 from demo_rag import model
 from demo_rag.fixtures import DEFAULT_ROOT, MANIFEST_NAME, load_case
 from demo_rag.model import render_prompt
@@ -35,3 +39,39 @@ def experiment_inputs(
         clean_cap=case.expected_answer.split()[0],
         stale_cap=model.generate(stale.text).split()[0],
     )
+
+
+def submit_experiment(
+    engine: Engine,
+    encode: Encoder,
+    *,
+    case_id: str,
+    layer: int,
+    site: str,
+    question_variant: int = 0,
+    repeats: int = 5,
+    base_seed: int = 42,
+) -> tuple[registry.ExperimentRecord, bool]:
+    """Resolve the full manifest (refusing what cannot run) and queue it. Used by API and CLI."""
+    inputs = experiment_inputs(case_id, question_variant)
+    manifest, _ = resolve_manifest(
+        case_id=case_id,
+        question_variant=question_variant,
+        fixture_manifest_sha256=inputs.fixture_manifest_sha256,
+        clean_prompt=inputs.clean_prompt,
+        corrupt_prompt=inputs.corrupt_prompt,
+        clean_cap=inputs.clean_cap,
+        stale_cap=inputs.stale_cap,
+        layer=layer,
+        site=site,
+        repeats=repeats,
+        base_seed=base_seed,
+        encode=encode,
+    )
+    with engine.begin() as conn:
+        return registry.submit(
+            conn,
+            manifest_json=manifest.canonical_json(),
+            manifest_sha256=manifest.sha256,
+            protocol_version=manifest.protocol_version,
+        )

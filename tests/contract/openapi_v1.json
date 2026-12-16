@@ -144,6 +144,101 @@
         "title": "ArtifactOut",
         "type": "object"
       },
+      "AttemptOut": {
+        "properties": {
+          "alignment": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alignment"
+          },
+          "attempt_number": {
+            "title": "Attempt Number",
+            "type": "integer"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "error_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Type"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "result_artifact_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Artifact Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "attempt_number",
+          "status",
+          "error_type",
+          "alignment",
+          "summary",
+          "result_artifact_id",
+          "started_at",
+          "ended_at"
+        ],
+        "title": "AttemptOut",
+        "type": "object"
+      },
       "CaptureJobOut": {
         "properties": {
           "created_at": {
@@ -436,6 +531,106 @@
         "title": "ErrorOut",
         "type": "object"
       },
+      "ExperimentOut": {
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptOut"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/Manifest"
+          },
+          "manifest_sha256": {
+            "title": "Manifest Sha256",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "blocked_resource",
+              "cancel_requested",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "manifest_sha256",
+          "manifest",
+          "created_at",
+          "updated_at",
+          "attempts"
+        ],
+        "title": "ExperimentOut",
+        "type": "object"
+      },
+      "ExperimentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base_seed": {
+            "default": 42,
+            "title": "Base Seed",
+            "type": "integer"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "layer": {
+            "title": "Layer",
+            "type": "integer"
+          },
+          "question_variant": {
+            "default": 0,
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "title": "Question Variant",
+            "type": "integer"
+          },
+          "repeats": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id",
+          "layer",
+          "site"
+        ],
+        "title": "ExperimentRequest",
+        "type": "object"
+      },
       "FeatureComparisonOut": {
         "properties": {
           "a": {
@@ -616,6 +811,45 @@
         "title": "HealthOut",
         "type": "object"
       },
+      "Intervention": {
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "exclusiveMaximum": 6.0,
+            "minimum": 0.0,
+            "title": "Layer",
+            "type": "integer"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
+          },
+          "source": {
+            "const": "clean",
+            "default": "clean",
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "const": "corrupt",
+            "default": "corrupt",
+            "title": "Target",
+            "type": "string"
+          },
+          "type": {
+            "const": "activation_patch",
+            "default": "activation_patch",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "layer",
+          "site"
+        ],
+        "title": "Intervention",
+        "type": "object"
+      },
       "InvocationOut": {
         "properties": {
           "created_at": {
@@ -722,6 +956,82 @@
         "title": "InvocationOut",
         "type": "object"
       },
+      "Manifest": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "clean_prompt_sha256": {
+            "title": "Clean Prompt Sha256",
+            "type": "string"
+          },
+          "controls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Controls",
+            "type": "array"
+          },
+          "corrupt_prompt_sha256": {
+            "title": "Corrupt Prompt Sha256",
+            "type": "string"
+          },
+          "exclusion_rule": {
+            "const": "single_token_caps_only",
+            "default": "single_token_caps_only",
+            "title": "Exclusion Rule",
+            "type": "string"
+          },
+          "fixture_manifest_sha256": {
+            "title": "Fixture Manifest Sha256",
+            "type": "string"
+          },
+          "intervention": {
+            "$ref": "#/components/schemas/Intervention"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelRef"
+          },
+          "protocol_version": {
+            "title": "Protocol Version",
+            "type": "string"
+          },
+          "question_variant": {
+            "title": "Question Variant",
+            "type": "integer"
+          },
+          "repeats": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "seed_policy": {
+            "$ref": "#/components/schemas/SeedPolicy"
+          }
+        },
+        "required": [
+          "protocol_version",
+          "case_id",
+          "question_variant",
+          "fixture_manifest_sha256",
+          "clean_prompt_sha256",
+          "corrupt_prompt_sha256",
+          "model",
+          "intervention",
+          "metric",
+          "controls",
+          "repeats",
+          "seed_policy"
+        ],
+        "title": "Manifest",
+        "type": "object"
+      },
       "MeasurementOut": {
         "properties": {
           "artifact_id": {
@@ -804,6 +1114,140 @@
           "summary"
         ],
         "title": "MeasurementOut",
+        "type": "object"
+      },
+      "Metric": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative_token_id": {
+            "title": "Alternative Token Id",
+            "type": "integer"
+          },
+          "position": {
+            "const": "final_prompt_token",
+            "default": "final_prompt_token",
+            "title": "Position",
+            "type": "string"
+          },
+          "target_token_id": {
+            "title": "Target Token Id",
+            "type": "integer"
+          },
+          "type": {
+            "const": "target_logit_difference",
+            "default": "target_logit_difference",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_token_id",
+          "alternative_token_id"
+        ],
+        "title": "Metric",
+        "type": "object"
+      },
+      "ModelRef": {
+        "additionalProperties": false,
+        "properties": {
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_id",
+          "revision"
+        ],
+        "title": "ModelRef",
+        "type": "object"
+      },
+      "RandomSiteOut": {
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "number"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mean",
+          "min",
+          "max",
+          "values"
+        ],
+        "title": "RandomSiteOut",
+        "type": "object"
+      },
+      "ResultsOut": {
+        "properties": {
+          "attempt_number": {
+            "title": "Attempt Number",
+            "type": "integer"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "evidence_class": {
+            "const": "intervened",
+            "default": "intervened",
+            "title": "Evidence Class",
+            "type": "string"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "string"
+          },
+          "result_artifact_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Artifact Id"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SummaryOut"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/TrialOut"
+            },
+            "title": "Trials",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment_id",
+          "attempt_number",
+          "claim",
+          "summary",
+          "trials",
+          "result_artifact_id"
+        ],
+        "title": "ResultsOut",
         "type": "object"
       },
       "RetrievalOut": {
@@ -1025,6 +1469,25 @@
         "title": "RunOut",
         "type": "object"
       },
+      "SeedPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "base_seed": {
+            "title": "Base Seed",
+            "type": "integer"
+          },
+          "increment_per_repeat": {
+            "default": true,
+            "title": "Increment Per Repeat",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "base_seed"
+        ],
+        "title": "SeedPolicy",
+        "type": "object"
+      },
       "SharedFeatureOut": {
         "properties": {
           "annotation": {
@@ -1119,6 +1582,164 @@
           "end_time"
         ],
         "title": "SpanOut",
+        "type": "object"
+      },
+      "SummaryOut": {
+        "properties": {
+          "control_failures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Control Failures",
+            "type": "array"
+          },
+          "controls_passed": {
+            "title": "Controls Passed",
+            "type": "boolean"
+          },
+          "delta_patch": {
+            "title": "Delta Patch",
+            "type": "number"
+          },
+          "delta_patch_values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Delta Patch Values",
+            "type": "array"
+          },
+          "m_clean": {
+            "title": "M Clean",
+            "type": "number"
+          },
+          "m_corrupt": {
+            "title": "M Corrupt",
+            "type": "number"
+          },
+          "random_site": {
+            "$ref": "#/components/schemas/RandomSiteOut"
+          },
+          "recovery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery"
+          },
+          "recovery_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Reason"
+          },
+          "repeats": {
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "sham_delta_max_abs": {
+            "title": "Sham Delta Max Abs",
+            "type": "number"
+          }
+        },
+        "required": [
+          "repeats",
+          "m_clean",
+          "m_corrupt",
+          "delta_patch",
+          "delta_patch_values",
+          "recovery",
+          "recovery_reason",
+          "sham_delta_max_abs",
+          "random_site",
+          "controls_passed",
+          "control_failures"
+        ],
+        "title": "SummaryOut",
+        "type": "object"
+      },
+      "TrialOut": {
+        "properties": {
+          "alternative_logit": {
+            "title": "Alternative Logit",
+            "type": "number"
+          },
+          "clean_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clean Position"
+          },
+          "condition": {
+            "enum": [
+              "clean",
+              "corrupt",
+              "patch",
+              "sham",
+              "random_site"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "corrupt_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrupt Position"
+          },
+          "layer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "number"
+          },
+          "repeat": {
+            "title": "Repeat",
+            "type": "integer"
+          },
+          "target_logit": {
+            "title": "Target Logit",
+            "type": "number"
+          }
+        },
+        "required": [
+          "condition",
+          "repeat",
+          "layer",
+          "clean_position",
+          "corrupt_position",
+          "target_logit",
+          "alternative_logit",
+          "metric"
+        ],
+        "title": "TrialOut",
         "type": "object"
       },
       "ValidationError": {
@@ -1266,6 +1887,250 @@
           }
         },
         "summary": "Get Capture"
+      }
+    },
+    "/v1/experiments": {
+      "get": {
+        "operationId": "list_experiments_v1_experiments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "case_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExperimentOut"
+                  },
+                  "title": "Response List Experiments V1 Experiments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Experiments"
+      },
+      "post": {
+        "description": "Validate and store the full manifest, then queue it. A duplicate returns the original.",
+        "operationId": "create_experiment_v1_experiments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExperimentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Experiment"
+      }
+    },
+    "/v1/experiments/{experiment_id}": {
+      "get": {
+        "operationId": "get_experiment_v1_experiments__experiment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Experiment"
+      }
+    },
+    "/v1/experiments/{experiment_id}/cancel": {
+      "post": {
+        "operationId": "cancel_experiment_v1_experiments__experiment_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Experiment"
+      }
+    },
+    "/v1/experiments/{experiment_id}/results": {
+      "get": {
+        "operationId": "get_results_v1_experiments__experiment_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experiment_id",
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Results"
       }
     },
     "/v1/feature-comparisons": {

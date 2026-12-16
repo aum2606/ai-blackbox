@@ -11,6 +11,7 @@ from demo_rag.fixtures import FixtureError, load_case
 from demo_rag.pipeline import run_case
 from evidence_store.artifacts import ArtifactError, get_verified
 from evidence_store.engine import artifact_root, database_url, make_engine, max_capture_bytes
+from experiment_engine.alignment import ExperimentError
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -23,6 +24,8 @@ from sqlalchemy import Connection, Engine
 from trace_ingest.exporter import make_tracer_provider
 from trace_ingest.queries import list_spans
 
+from blackbox_api.errors import ApiError
+from blackbox_api.experiment_routes import TokenizerFactory, experiment_router, load_encoder
 from blackbox_api.schemas import (
     AnnotationOut,
     AnswerOut,
@@ -57,12 +60,6 @@ _CAPTURE_STATUS = {
 _ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut}}
 
 
-class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
-        super().__init__(message)
-        self.status, self.code = status, code
-
-
 def _error(request: Request, status: int, code: str, message: str) -> JSONResponse:
     request_id = getattr(request.state, "request_id", "unknown")
     body = ErrorOut.model_validate(
@@ -71,7 +68,9 @@ def _error(request: Request, status: int, code: str, message: str) -> JSONRespon
     return JSONResponse(body.model_dump(), status_code=status, headers={"X-Request-ID": request_id})
 
 
-def create_app(engine: Engine, store_root: Path) -> FastAPI:
+def create_app(
+    engine: Engine, store_root: Path, tokenizer_factory: TokenizerFactory = load_encoder
+) -> FastAPI:
     app = FastAPI(title="AI Black Box Lab API", version="0.1.0")
     tracer = make_tracer_provider(engine).get_tracer("blackbox_api")
 
@@ -84,6 +83,12 @@ def create_app(engine: Engine, store_root: Path) -> FastAPI:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         return response
+
+    app.include_router(experiment_router(engine, tokenizer_factory))
+
+    @app.exception_handler(ExperimentError)
+    async def _experiment_error(request: Request, err: ExperimentError) -> JSONResponse:
+        return _error(request, 422, err.code, str(err))
 
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, err: ApiError) -> JSONResponse:

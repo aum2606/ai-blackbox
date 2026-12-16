@@ -2,7 +2,8 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from experiment_engine.manifest import Manifest
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RunCreate(BaseModel):
@@ -203,6 +204,89 @@ class FeatureComparisonOut(BaseModel):
     shared: list[SharedFeatureOut]
     only_a: list[FeatureOut]
     only_b: list[FeatureOut]
+
+
+class ExperimentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    case_id: str
+    layer: int
+    site: str  # first_divergent | prefix:<i> | suffix:<j> (suffix:1 is the final prompt token)
+    question_variant: Literal[0, 1, 2] = 0
+    repeats: int = Field(default=5, ge=1, le=20)
+    base_seed: int = 42
+
+
+class RandomSiteOut(BaseModel):
+    mean: float
+    min: float
+    max: float
+    values: list[float]
+
+
+class SummaryOut(BaseModel):
+    repeats: int
+    m_clean: float
+    m_corrupt: float
+    delta_patch: float  # primary result: M(patch) - M(corrupt)
+    delta_patch_values: list[float]
+    recovery: float | None  # null when the clean/corrupt gap is too small to normalise
+    recovery_reason: str | None
+    sham_delta_max_abs: float
+    random_site: RandomSiteOut
+    controls_passed: bool
+    control_failures: list[str]
+
+
+class AttemptOut(BaseModel):
+    id: str
+    attempt_number: int
+    status: str
+    error_type: str | None
+    alignment: dict[str, Any] | None
+    summary: SummaryOut | None
+    result_artifact_id: str | None
+    started_at: str | None
+    ended_at: str | None
+
+
+class ExperimentOut(BaseModel):
+    id: str
+    status: Literal[
+        "queued",
+        "running",
+        "completed",
+        "failed",
+        "blocked_resource",
+        "cancel_requested",
+        "cancelled",
+    ]
+    manifest_sha256: str
+    manifest: Manifest
+    created_at: str
+    updated_at: str
+    attempts: list[AttemptOut]
+
+
+class TrialOut(BaseModel):
+    condition: Literal["clean", "corrupt", "patch", "sham", "random_site"]
+    repeat: int
+    layer: int | None
+    clean_position: int | None
+    corrupt_position: int | None
+    target_logit: float
+    alternative_logit: float
+    metric: float
+
+
+class ResultsOut(BaseModel):
+    experiment_id: str
+    attempt_number: int
+    evidence_class: Literal["intervened"] = "intervened"
+    claim: str  # what was observed under this intervention, never a general cause
+    summary: SummaryOut
+    trials: list[TrialOut]
+    result_artifact_id: str | None
 
 
 class HealthOut(BaseModel):
