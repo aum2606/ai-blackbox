@@ -17,15 +17,27 @@ def artifact_root(tmp_path: Path) -> Path:
     return tmp_path / "artifacts"  # kept apart from the database file in tmp_path
 
 
-@pytest.fixture
-def engine(tmp_path: Path) -> Iterator[Engine]:
+def _migrated_engine(path: Path) -> Engine:
     """Engine on a fresh, fully migrated SQLite file."""
-    url = f"sqlite:///{tmp_path / 'blackbox.db'}"
+    url = f"sqlite:///{path}"
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(REPO_ROOT / "migrations"))
     config.set_main_option("sqlalchemy.url", url)
     command.upgrade(config, "head")
-    engine = make_engine(url)
+    return make_engine(url)
+
+
+@pytest.fixture
+def engine(tmp_path: Path) -> Iterator[Engine]:
+    engine = _migrated_engine(tmp_path / "blackbox.db")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def other_engine(tmp_path: Path) -> Iterator[Engine]:
+    """A second, unrelated database: for re-running a stored manifest from scratch."""
+    engine = _migrated_engine(tmp_path / "other.db")
     yield engine
     engine.dispose()
 

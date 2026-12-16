@@ -209,7 +209,8 @@ export function RunPage({ runId }: { runId: string | null }) {
       {runId && state.kind === "ready" && (
         <>
           <p>
-            Run <code>{state.run.run_id}</code> · case {state.run.case_id} · retrieval fault: {state.run.retrieval_fault}
+            Run <code>{state.run.run_id}</code> · case {state.run.case_id} · retrieval fault: {state.run.retrieval_fault} ·{" "}
+            <a href={`?sweep=${state.run.case_id}`}>experiments for this case</a>
           </p>
           <Answer run={state.run} />
           <RetrievedDocument retrievals={state.run.retrievals} />

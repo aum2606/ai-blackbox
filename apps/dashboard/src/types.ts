@@ -126,6 +126,71 @@ export interface FeatureComparisonOut {
   only_b: FeatureOut[];
 }
 
+export interface SummaryOut {
+  repeats: number;
+  m_clean: number;
+  m_corrupt: number;
+  delta_patch: number; // primary result: M(patch) - M(corrupt)
+  delta_patch_values: number[];
+  recovery: number | null;
+  recovery_reason: string | null;
+  sham_delta_max_abs: number;
+  random_site: { mean: number; min: number; max: number; values: number[] };
+  controls_passed: boolean;
+  control_failures: string[];
+}
+
+export interface AttemptOut {
+  id: string;
+  attempt_number: number;
+  status: string;
+  error_type: string | null;
+  alignment: Record<string, unknown> | null;
+  summary: SummaryOut | null;
+  result_artifact_id: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+}
+
+export interface ExperimentOut {
+  id: string;
+  status: string;
+  manifest_sha256: string;
+  manifest: {
+    case_id: string;
+    question_variant: number;
+    model: { model_id: string; revision: string };
+    intervention: { layer: number; site: string };
+    metric: { target_token_id: number; alternative_token_id: number };
+    repeats: number;
+    seed_policy: { base_seed: number };
+  };
+  created_at: string;
+  updated_at: string;
+  attempts: AttemptOut[];
+}
+
+export interface TrialOut {
+  condition: "clean" | "corrupt" | "patch" | "sham" | "random_site";
+  repeat: number;
+  layer: number | null;
+  clean_position: number | null;
+  corrupt_position: number | null;
+  target_logit: number;
+  alternative_logit: number;
+  metric: number;
+}
+
+export interface ResultsOut {
+  experiment_id: string;
+  attempt_number: number;
+  evidence_class: "intervened";
+  claim: string;
+  summary: SummaryOut;
+  trials: TrialOut[];
+  result_artifact_id: string | null;
+}
+
 export interface SpanOut {
   span_id: string;
   trace_id: string;

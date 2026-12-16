@@ -2,9 +2,11 @@ import type {
   ApiErrorBody,
   ArtifactOut,
   CaptureJobOut,
+  ExperimentOut,
   FeatureComparisonOut,
   FeatureSetOut,
   MeasurementOut,
+  ResultsOut,
   RunOut,
 } from "./types";
 
@@ -52,3 +54,12 @@ export const fetchComparison = (a: string, b: string, signal: AbortSignal) =>
     `/v1/feature-comparisons?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
     signal,
   );
+
+export const fetchExperiment = (id: string, signal: AbortSignal) =>
+  getJson<ExperimentOut>(`/v1/experiments/${encodeURIComponent(id)}`, signal);
+
+export const fetchExperiments = (caseId: string, signal: AbortSignal) =>
+  getJson<ExperimentOut[]>(`/v1/experiments?case_id=${encodeURIComponent(caseId)}`, signal);
+
+export const fetchResults = (id: string, signal: AbortSignal) =>
+  getJson<ResultsOut>(`/v1/experiments/${encodeURIComponent(id)}/results`, signal);
