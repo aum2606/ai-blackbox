@@ -10,7 +10,7 @@ from demo_rag.experiments import experiment_inputs
 from evidence_store.artifacts import get_verified
 from experiment_engine.manifest import Manifest, resolve_manifest
 from experiment_engine.summary import summarize
-from experiment_worker.experiments import run_experiment_once
+from experiment_worker.experiments import run_experiment_once, sweep
 from run_registry import experiments
 from sqlalchemy import Engine
 from stubs import StubModel, token
@@ -181,3 +181,12 @@ def test_time_budget_is_enforced_between_repeats(engine: Engine, artifact_root: 
     result = run_experiment_once(engine, artifact_root, StubModel, timeout_seconds=-1)
     assert (result.status, result.error_type) == ("failed", "JOB_TIMEOUT")
     assert _state(engine, experiment_id)[0] == "failed"
+
+
+def test_sweep_queues_one_experiment_per_layer_and_site_and_is_idempotent(engine: Engine) -> None:
+    sites = ["first_divergent", "suffix:1"]
+    first = sweep(engine, StubModel().tokenize, case_id="case_0007", sites=sites)
+    assert len(first) == 12 and all(created for _, created in first)
+    again = sweep(engine, StubModel().tokenize, case_id="case_0007", sites=sites)
+    assert [i for i, _ in again] == [i for i, _ in first]
+    assert not any(created for _, created in again)

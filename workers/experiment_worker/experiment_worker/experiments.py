@@ -5,13 +5,14 @@ from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
-from demo_rag.experiments import experiment_inputs
+from demo_rag.experiments import experiment_inputs, submit_experiment
 from demo_rag.fixtures import DEFAULT_ROOT, FixtureError
 from evidence_store.artifacts import ArtifactError, put_bytes
 from experiment_engine.alignment import ExperimentError
-from experiment_engine.manifest import Manifest
+from experiment_engine.manifest import Encoder, Manifest
 from experiment_engine.runner import CancelledError, PatchAdapter, Prompts, run_trials
 from experiment_engine.summary import summarize
+from instrumentation.plan import N_LAYERS
 from run_registry import experiments
 from sqlalchemy import Engine
 
@@ -100,3 +101,29 @@ def run_experiment_once(
         end("failed", "INTERNAL_ERROR")
         raise
     return WorkResult(record.id, "completed")
+
+
+def sweep(
+    engine: Engine,
+    encode: Encoder,
+    *,
+    case_id: str,
+    sites: list[str],
+    question_variant: int = 0,
+    repeats: int = 5,
+) -> list[tuple[str, bool]]:
+    """One experiment per layer and site; returns ``(experiment_id, newly_queued)`` for each."""
+    submitted = []
+    for site in sites:
+        for layer in range(N_LAYERS):
+            record, created = submit_experiment(
+                engine,
+                encode,
+                case_id=case_id,
+                layer=layer,
+                site=site,
+                question_variant=question_variant,
+                repeats=repeats,
+            )
+            submitted.append((record.id, created))
+    return submitted

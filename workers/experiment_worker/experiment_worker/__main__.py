@@ -2,18 +2,21 @@
 
 ``python -m experiment_worker``                    runs one queued capture, else one experiment
 ``python -m experiment_worker annotate --layer 3`` builds candidate feature labels for a layer
+``python -m experiment_worker sweep --case case_0007`` queues one experiment per layer and site
 """
 
 import argparse
 import os
 
+from demo_rag.fixtures import FixtureError
 from evidence_store.engine import artifact_root, database_url, make_engine
+from experiment_engine.alignment import ExperimentError
 from experiment_engine.runner import PatchAdapter
 from feature_analysis.release import SUPPORTED_LAYERS, FeatureAdapter
 from instrumentation.plan import CaptureAdapter
 
 from experiment_worker.annotate import PromptEncoder, annotate
-from experiment_worker.experiments import run_experiment_once
+from experiment_worker.experiments import run_experiment_once, sweep
 from experiment_worker.worker import DEFAULT_TIMEOUT_SECONDS, run_once
 
 
@@ -65,8 +68,31 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command")
     labels = commands.add_parser("annotate", help="label SAE features from the fixture prompts")
     labels.add_argument("--layer", type=int, choices=SUPPORTED_LAYERS, required=True)
+    grid = commands.add_parser("sweep", help="queue one experiment per layer and patch site")
+    grid.add_argument("--case", required=True)
+    grid.add_argument("--sites", default="first_divergent,suffix:1", help="comma-separated")
+    grid.add_argument("--question-variant", type=int, choices=[0, 1, 2], default=0)
+    grid.add_argument("--repeats", type=int, choices=range(1, 21), default=5, metavar="1-20")
     args = parser.parse_args()
     engine = make_engine(database_url())
+
+    if args.command == "sweep":
+        adapter = _load_patch_adapter()
+        try:
+            submitted = sweep(
+                engine,
+                adapter.tokenize,
+                case_id=args.case,
+                sites=args.sites.split(","),
+                question_variant=args.question_variant,
+                repeats=args.repeats,
+            )
+        except (ExperimentError, FixtureError) as err:
+            raise SystemExit(f"{err.code}: {err}") from err
+        queued = sum(created for _, created in submitted)
+        print(f"queued {queued} experiments, {len(submitted) - queued} already existed")
+        print("run `python -m experiment_worker` once per experiment")
+        return
 
     if args.command == "annotate":
         from demo_rag.corpus import corpus_prompts
