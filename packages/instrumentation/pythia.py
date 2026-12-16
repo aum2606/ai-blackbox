@@ -90,6 +90,22 @@ class PythiaAdapter:
                 handle.remove()
         return logits, captured
 
+    def patched_logits(
+        self, token_ids: list[int], layer: int, position: int, vector: torch.Tensor
+    ) -> torch.Tensor:
+        """Final-position logits with one residual replaced at ``layer`` / ``position``."""
+
+        def replace(_module: Any, _inputs: Any, output: Any) -> Any:
+            hidden = _hidden(output).clone()
+            hidden[0, position, :] = vector
+            return (hidden, *output[1:]) if isinstance(output, tuple) else hidden
+
+        handle = self._model.gpt_neox.layers[layer].register_forward_hook(replace)
+        try:
+            return self._forward(token_ids)[-1]
+        finally:
+            handle.remove()
+
     def capture(self, token_ids: list[int], plan: CapturePlan) -> CaptureData:
         baseline = self._forward(token_ids)
         positions = list(plan.positions)
