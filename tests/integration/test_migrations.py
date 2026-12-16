@@ -12,6 +12,7 @@ PHASE1_TABLES = {"runs", "documents", "model_invocations", "retrieval_results", 
 PHASE2_TABLES = {"artifacts", "artifact_lineage", "trace_events"}
 PHASE3_TABLES = {"token_sequences", "capture_jobs", "measurements"}
 PHASE4_TABLES = {"sae_encodings", "feature_annotations"}
+PHASE5_TABLES = {"experiments", "experiment_attempts", "experiment_trials"}
 
 
 @pytest.fixture
@@ -113,4 +114,16 @@ def test_phase4_downgrade_removes_features_and_question_variant(db_url: str) -> 
     engine = make_engine(db_url)
     assert not PHASE4_TABLES & set(inspect(engine).get_table_names())
     assert "question_variant" not in {c["name"] for c in inspect(engine).get_columns("runs")}
+    engine.dispose()
+
+
+def test_phase5_tables_upgrade_and_downgrade(db_url: str) -> None:
+    config = _alembic(db_url)
+    command.upgrade(config, "head")
+    engine = make_engine(db_url)
+    assert PHASE5_TABLES <= set(inspect(engine).get_table_names())
+    engine.dispose()
+    command.downgrade(config, "0004")
+    engine = make_engine(db_url)
+    assert not PHASE5_TABLES & set(inspect(engine).get_table_names())
     engine.dispose()
