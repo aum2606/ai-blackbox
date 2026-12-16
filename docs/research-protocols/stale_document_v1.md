@@ -43,3 +43,16 @@ Phase 1 makes **no** `measured`, `inferred` or `intervened` claims. The answerin
 
 - No case is excluded in Phase 1, because the fixture model is deterministic. When a real model is introduced (Phase 3), cases must be pretested for answer reliability and every exclusion recorded (ADD §8.2).
 - The causal hypothesis (a mid-layer residual site carries the document's cap value) is deferred to Phase 5 and will be pre-registered there with its metric, controls and repeats.
+
+## Phase 5: causal experiments (pre-registered before any experiment was run)
+
+**Hypothesis under test:** copying the clean run's residual at one aligned site into the stale run moves the logit difference toward the current cap. No claim is made about which site will do so.
+
+- **Metric:** `M = logit(current cap token) - logit(stale cap token)` at the final prompt token. Primary result: `M(patch) - M(corrupt)`, per repeat.
+- **Recovery:** `(M(patch) - M(corrupt)) / (M(clean) - M(corrupt))`, reported only when `|M(clean) - M(corrupt)| >= 0.1`.
+- **Sites:** the common prefix, the first differing token (the cap), and the common suffix. `suffix:1` is the final prompt token.
+- **Controls:** sham patch (the stale run's own residual at the same site) with tolerance `1e-5`; random-site patch from a different common-suffix position, drawn with `base_seed + repeat` (base seed 42).
+- **Repeats:** 5 by default.
+- **Exclusion rule:** cases whose current or stale cap is not a single pythia token are refused. By this rule `case_0008` and `case_0010` are excluded.
+- **Expected failure cases:** null or negative effects are results and are reported. A patch of the last layer at any position but the final one cannot change the final logits; a patch of the last layer at the final position necessarily restores the clean logits. Both are properties of the model's structure, not findings.
+- **Control failure:** if the sham exceeds tolerance, the attempt completes and is marked `controls_passed: false`.
