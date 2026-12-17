@@ -2,10 +2,25 @@
 
 import hashlib
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
-from feature_analysis.release import FeatureEncoding
-from instrumentation.plan import CaptureData, CapturedMeasurement, CapturePlan, hook_layer
+from demo_rag.backends import Backend
+from demo_rag.experiments import submit_experiment
+from demo_rag.pipeline import run_case
+from experiment_worker.experiments import run_experiment_once
+from experiment_worker.worker import run_once
+from feature_analysis.release import SAE_RELEASE, SAE_REVISION, FeatureEncoding
+from instrumentation.plan import (
+    CaptureData,
+    CapturedMeasurement,
+    CapturePlan,
+    build_plan,
+    hook_layer,
+)
+from run_registry import captures, features
+from sqlalchemy import Engine, text
+from trace_ingest.exporter import make_tracer_provider
 
 
 def token(word: str) -> int:
@@ -67,3 +82,36 @@ class StubSAE:
 
     def encode_payload(self, payload: bytes) -> FeatureEncoding:
         return FeatureEncoding(((7, 1.5), (9, 0.5), (11, 0.25)), 0.1, 0.2, 3.0)
+
+
+def seed_full_run(engine: Engine, root: Path, backend: Backend) -> str:
+    """A run with capture, SAE features, a label and one completed experiment."""
+    tracer = make_tracer_provider(engine).get_tracer("test")
+    run_id = run_case(
+        engine, tracer, root, "case_0007", "stale_version", capture_content=True, backend=backend
+    ).run_id
+    plan = build_plan(["blocks.3.hook_resid_post"], [2], include_logits=False, n_tokens=5, sae=True)
+    with engine.begin() as conn:
+        invocation = conn.execute(
+            text("SELECT id FROM model_invocations WHERE run_id = :r"), {"r": run_id}
+        ).scalar_one()
+        captures.create_job(
+            conn, invocation_id=invocation, plan_json=plan.canonical_json(), plan_sha256=plan.sha256
+        )
+        features.upsert_annotation(
+            conn,
+            sae_release=SAE_RELEASE,
+            sae_revision=SAE_REVISION,
+            layer=3,
+            feature_id=7,
+            label='tokens: " cap" x5',
+            labeling_method="fixture_max_activation_v1",
+            evidence=[{"case_id": "case_0007"}],
+            corpus_sha256="c" * 64,
+        )
+    run_once(engine, root, StubCaptureAdapter, sae_factory=StubSAE)
+    submit_experiment(
+        engine, StubModel().tokenize, case_id="case_0007", layer=3, site="first_divergent"
+    )
+    run_experiment_once(engine, root, StubModel)
+    return run_id

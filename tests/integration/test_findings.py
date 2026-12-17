@@ -5,21 +5,14 @@ from typing import Any
 
 import pytest
 from demo_rag.backends import FIXTURE_BACKEND, Backend
-from demo_rag.experiments import ground_truth, submit_experiment
+from demo_rag.experiments import ground_truth
 from demo_rag.pipeline import run_case
-from experiment_worker.experiments import run_experiment_once
-from experiment_worker.worker import run_once
-from feature_analysis.release import SAE_RELEASE, SAE_REVISION
-from instrumentation.plan import build_plan
 from reporting.evidence import RunEvidence, collect
 from reporting.findings import derive, missing_data, notes
-from run_registry import captures, features
 from run_registry import findings as registry
 from sqlalchemy import Engine, text
-from stubs import StubCaptureAdapter, StubModel, StubSAE
+from stubs import seed_full_run
 from trace_ingest.exporter import make_tracer_provider
-
-HOOK = "blocks.3.hook_resid_post"
 
 
 def _run(engine: Engine, root: Path, capture: bool, backend: Backend | None = None) -> str:
@@ -42,36 +35,6 @@ def _collect(engine: Engine, root: Path, run_id: str) -> RunEvidence:
     return evidence
 
 
-def full_evidence(engine: Engine, root: Path, backend: Backend) -> str:
-    """A run with capture, SAE features, a label and one completed experiment."""
-    run_id = _run(engine, root, True, backend)
-    plan = build_plan([HOOK], [2], include_logits=False, n_tokens=5, sae=True)
-    with engine.begin() as conn:
-        invocation = conn.execute(
-            text("SELECT id FROM model_invocations WHERE run_id = :r"), {"r": run_id}
-        ).scalar_one()
-        captures.create_job(
-            conn, invocation_id=invocation, plan_json=plan.canonical_json(), plan_sha256=plan.sha256
-        )
-        features.upsert_annotation(
-            conn,
-            sae_release=SAE_RELEASE,
-            sae_revision=SAE_REVISION,
-            layer=3,
-            feature_id=7,
-            label='tokens: " cap" x5',
-            labeling_method="fixture_max_activation_v1",
-            evidence=[{"case_id": "case_0007"}],
-            corpus_sha256="c" * 64,
-        )
-    run_once(engine, root, StubCaptureAdapter, sae_factory=StubSAE)
-    submit_experiment(
-        engine, StubModel().tokenize, case_id="case_0007", layer=3, site="first_divergent"
-    )
-    run_experiment_once(engine, root, StubModel)
-    return run_id
-
-
 def test_fixture_run_states_what_was_seen_and_what_is_missing(
     engine: Engine, artifact_root: Path
 ) -> None:
@@ -90,7 +53,7 @@ def test_fixture_run_states_what_was_seen_and_what_is_missing(
 def test_every_template_links_to_rows_that_exist(
     engine: Engine, artifact_root: Path, stub_backend: Backend
 ) -> None:
-    evidence = _collect(engine, artifact_root, full_evidence(engine, artifact_root, stub_backend))
+    evidence = _collect(engine, artifact_root, seed_full_run(engine, artifact_root, stub_backend))
     found = derive(evidence)
     by_template = {f.template: f for f in found}
     assert {
@@ -125,7 +88,7 @@ def test_every_template_links_to_rows_that_exist(
 def test_a_tampered_tensor_and_a_failed_sham_are_stated(
     engine: Engine, artifact_root: Path, stub_backend: Backend
 ) -> None:
-    run_id = full_evidence(engine, artifact_root, stub_backend)
+    run_id = seed_full_run(engine, artifact_root, stub_backend)
     with engine.begin() as conn:
         conn.execute(
             text(

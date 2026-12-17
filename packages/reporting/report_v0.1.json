@@ -1,0 +1,883 @@
+{
+  "$defs": {
+    "DocumentEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_key": {
+          "title": "Doc Key",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "valid_from": {
+          "title": "Valid From",
+          "type": "string"
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Valid To"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "doc_key",
+        "version",
+        "sha256",
+        "valid_from",
+        "valid_to",
+        "rank",
+        "score"
+      ],
+      "title": "DocumentEntry",
+      "type": "object"
+    },
+    "EvidenceClass": {
+      "enum": [
+        "observed",
+        "measured",
+        "inferred",
+        "intervened"
+      ],
+      "title": "EvidenceClass",
+      "type": "string"
+    },
+    "EvidenceLink": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "run",
+            "invocation",
+            "document",
+            "measurement",
+            "encoding",
+            "annotation",
+            "experiment",
+            "attempt",
+            "artifact",
+            "report"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "EvidenceLink",
+      "type": "object"
+    },
+    "ExperimentEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_number": {
+          "title": "Attempt Number",
+          "type": "integer"
+        },
+        "error_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Type"
+        },
+        "experiment_id": {
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "manifest": {
+          "$ref": "#/$defs/Manifest"
+        },
+        "manifest_sha256": {
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "result_artifact_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result Artifact Sha256"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Summary"
+        },
+        "trial_count": {
+          "title": "Trial Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "experiment_id",
+        "manifest",
+        "manifest_sha256",
+        "status",
+        "attempt_number",
+        "error_type",
+        "summary",
+        "trial_count",
+        "result_artifact_sha256"
+      ],
+      "title": "ExperimentEntry",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "description": "One claim, its evidence class, its fixed caveats and what it rests on.",
+      "properties": {
+        "author": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Author"
+        },
+        "caveats": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Caveats",
+          "type": "array"
+        },
+        "claim": {
+          "title": "Claim",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceLink"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "evidence_class": {
+          "$ref": "#/$defs/EvidenceClass"
+        },
+        "template": {
+          "title": "Template",
+          "type": "string"
+        }
+      },
+      "required": [
+        "template",
+        "evidence_class",
+        "claim",
+        "evidence"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "Intervention": {
+      "additionalProperties": false,
+      "properties": {
+        "layer": {
+          "exclusiveMaximum": 6,
+          "minimum": 0,
+          "title": "Layer",
+          "type": "integer"
+        },
+        "site": {
+          "title": "Site",
+          "type": "string"
+        },
+        "source": {
+          "const": "clean",
+          "default": "clean",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "const": "corrupt",
+          "default": "corrupt",
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "const": "activation_patch",
+          "default": "activation_patch",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "layer",
+        "site"
+      ],
+      "title": "Intervention",
+      "type": "object"
+    },
+    "InvocationEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_revision": {
+          "title": "Model Revision",
+          "type": "string"
+        },
+        "neural_access": {
+          "title": "Neural Access",
+          "type": "string"
+        },
+        "output_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Sha256"
+        },
+        "prompt_sha256": {
+          "title": "Prompt Sha256",
+          "type": "string"
+        },
+        "sampling_config": {
+          "additionalProperties": true,
+          "title": "Sampling Config",
+          "type": "object"
+        },
+        "span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Span Id"
+        },
+        "token_ids": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenIdsEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tokenizer_revision": {
+          "title": "Tokenizer Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "span_id",
+        "model_id",
+        "model_revision",
+        "tokenizer_revision",
+        "prompt_sha256",
+        "output_sha256",
+        "sampling_config",
+        "neural_access",
+        "token_ids"
+      ],
+      "title": "InvocationEntry",
+      "type": "object"
+    },
+    "Manifest": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "clean_prompt_sha256": {
+          "title": "Clean Prompt Sha256",
+          "type": "string"
+        },
+        "controls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Controls",
+          "type": "array"
+        },
+        "corrupt_prompt_sha256": {
+          "title": "Corrupt Prompt Sha256",
+          "type": "string"
+        },
+        "exclusion_rule": {
+          "const": "single_token_caps_only",
+          "default": "single_token_caps_only",
+          "title": "Exclusion Rule",
+          "type": "string"
+        },
+        "fixture_manifest_sha256": {
+          "title": "Fixture Manifest Sha256",
+          "type": "string"
+        },
+        "intervention": {
+          "$ref": "#/$defs/Intervention"
+        },
+        "metric": {
+          "$ref": "#/$defs/Metric"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelRef"
+        },
+        "protocol_version": {
+          "title": "Protocol Version",
+          "type": "string"
+        },
+        "question_variant": {
+          "title": "Question Variant",
+          "type": "integer"
+        },
+        "repeats": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Repeats",
+          "type": "integer"
+        },
+        "seed_policy": {
+          "$ref": "#/$defs/SeedPolicy"
+        }
+      },
+      "required": [
+        "protocol_version",
+        "case_id",
+        "question_variant",
+        "fixture_manifest_sha256",
+        "clean_prompt_sha256",
+        "corrupt_prompt_sha256",
+        "model",
+        "intervention",
+        "metric",
+        "controls",
+        "repeats",
+        "seed_policy"
+      ],
+      "title": "Manifest",
+      "type": "object"
+    },
+    "MeasurementEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_sha256": {
+          "title": "Artifact Sha256",
+          "type": "string"
+        },
+        "final_prompt_token": {
+          "title": "Final Prompt Token",
+          "type": "boolean"
+        },
+        "hook_name": {
+          "title": "Hook Name",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "invocation_id": {
+          "title": "Invocation Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Layer"
+        },
+        "sae": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SaeEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Summary",
+          "type": "object"
+        },
+        "token_position": {
+          "title": "Token Position",
+          "type": "integer"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "invocation_id",
+        "kind",
+        "hook_name",
+        "layer",
+        "token_position",
+        "final_prompt_token",
+        "artifact_sha256",
+        "verified",
+        "summary",
+        "sae"
+      ],
+      "title": "MeasurementEntry",
+      "type": "object"
+    },
+    "Metric": {
+      "additionalProperties": false,
+      "properties": {
+        "alternative_token_id": {
+          "title": "Alternative Token Id",
+          "type": "integer"
+        },
+        "position": {
+          "const": "final_prompt_token",
+          "default": "final_prompt_token",
+          "title": "Position",
+          "type": "string"
+        },
+        "target_token_id": {
+          "title": "Target Token Id",
+          "type": "integer"
+        },
+        "type": {
+          "const": "target_logit_difference",
+          "default": "target_logit_difference",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_token_id",
+        "alternative_token_id"
+      ],
+      "title": "Metric",
+      "type": "object"
+    },
+    "ModelRef": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_id",
+        "revision"
+      ],
+      "title": "ModelRef",
+      "type": "object"
+    },
+    "RunEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "answer_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Answer Text"
+        },
+        "capture_content": {
+          "title": "Capture Content",
+          "type": "boolean"
+        },
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "error_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Type"
+        },
+        "expected_answer": {
+          "title": "Expected Answer",
+          "type": "string"
+        },
+        "question_variant": {
+          "title": "Question Variant",
+          "type": "integer"
+        },
+        "retrieval_fault": {
+          "title": "Retrieval Fault",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Trace Id"
+        }
+      },
+      "required": [
+        "run_id",
+        "case_id",
+        "retrieval_fault",
+        "question_variant",
+        "trace_id",
+        "status",
+        "error_type",
+        "capture_content",
+        "answer_text",
+        "expected_answer"
+      ],
+      "title": "RunEntry",
+      "type": "object"
+    },
+    "SaeEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "features": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Features",
+          "type": "array"
+        },
+        "layer": {
+          "title": "Layer",
+          "type": "integer"
+        },
+        "relative_error": {
+          "title": "Relative Error",
+          "type": "number"
+        },
+        "release": {
+          "title": "Release",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "release",
+        "revision",
+        "layer",
+        "features",
+        "relative_error"
+      ],
+      "title": "SaeEntry",
+      "type": "object"
+    },
+    "SeedPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "base_seed": {
+          "title": "Base Seed",
+          "type": "integer"
+        },
+        "increment_per_repeat": {
+          "default": true,
+          "title": "Increment Per Repeat",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "base_seed"
+      ],
+      "title": "SeedPolicy",
+      "type": "object"
+    },
+    "SpanEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "parent_span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Span Id"
+        },
+        "span_id": {
+          "title": "Span Id",
+          "type": "string"
+        },
+        "status_code": {
+          "title": "Status Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "span_id",
+        "parent_span_id",
+        "name",
+        "status_code"
+      ],
+      "title": "SpanEntry",
+      "type": "object"
+    },
+    "TokenIdsEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "output": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Output",
+          "type": "array"
+        },
+        "prompt": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Prompt",
+          "type": "array"
+        }
+      },
+      "required": [
+        "prompt",
+        "output"
+      ],
+      "title": "TokenIdsEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "code_commit": {
+      "title": "Code Commit",
+      "type": "string"
+    },
+    "documents": {
+      "items": {
+        "$ref": "#/$defs/DocumentEntry"
+      },
+      "title": "Documents",
+      "type": "array"
+    },
+    "experiments": {
+      "items": {
+        "$ref": "#/$defs/ExperimentEntry"
+      },
+      "title": "Experiments",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "fixture_manifest_sha256": {
+      "title": "Fixture Manifest Sha256",
+      "type": "string"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+    },
+    "invocations": {
+      "items": {
+        "$ref": "#/$defs/InvocationEntry"
+      },
+      "title": "Invocations",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "measurements": {
+      "items": {
+        "$ref": "#/$defs/MeasurementEntry"
+      },
+      "title": "Measurements",
+      "type": "array"
+    },
+    "missing_data": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Data",
+      "type": "array"
+    },
+    "report_id": {
+      "title": "Report Id",
+      "type": "string"
+    },
+    "report_sha256": {
+      "default": "",
+      "title": "Report Sha256",
+      "type": "string"
+    },
+    "report_version": {
+      "title": "Report Version",
+      "type": "string"
+    },
+    "run": {
+      "$ref": "#/$defs/RunEntry"
+    },
+    "sae_release": {
+      "title": "Sae Release",
+      "type": "string"
+    },
+    "sae_revision": {
+      "title": "Sae Revision",
+      "type": "string"
+    },
+    "spans": {
+      "items": {
+        "$ref": "#/$defs/SpanEntry"
+      },
+      "title": "Spans",
+      "type": "array"
+    },
+    "tolerances": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Tolerances",
+      "type": "object"
+    }
+  },
+  "required": [
+    "report_version",
+    "report_id",
+    "generated_at",
+    "code_commit",
+    "fixture_manifest_sha256",
+    "sae_release",
+    "sae_revision",
+    "run",
+    "documents",
+    "invocations",
+    "spans",
+    "measurements",
+    "experiments",
+    "findings",
+    "missing_data",
+    "limitations",
+    "tolerances"
+  ],
+  "title": "Report",
+  "type": "object"
+}

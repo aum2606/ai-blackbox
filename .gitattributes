@@ -2,3 +2,4 @@
 experiments/** -text
 tests/contract/*.json -text
 packages/trace_schema/*.json -text
+packages/reporting/*.json -text
