@@ -5,6 +5,9 @@ import type {
   ExperimentOut,
   FeatureComparisonOut,
   FeatureSetOut,
+  Finding,
+  FindingsOut,
+  ReportOut,
   MeasurementOut,
   ResultsOut,
   RunOut,
@@ -19,8 +22,17 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal });
+const getJson = <T>(path: string, signal: AbortSignal) => request<T>(path, { signal });
+
+const postJson = <T>(path: string, body: unknown) =>
+  request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
   if (response.ok) return (await response.json()) as T;
   let body: ApiErrorBody | null = null;
   try {
@@ -63,3 +75,14 @@ export const fetchExperiments = (caseId: string, signal: AbortSignal) =>
 
 export const fetchResults = (id: string, signal: AbortSignal) =>
   getJson<ResultsOut>(`/v1/experiments/${encodeURIComponent(id)}/results`, signal);
+
+export const fetchFindings = (runId: string, signal: AbortSignal) =>
+  getJson<FindingsOut>(`/v1/runs/${encodeURIComponent(runId)}/findings`, signal);
+
+export const fetchReports = (runId: string, signal: AbortSignal) =>
+  getJson<ReportOut[]>(`/v1/reports?run_id=${encodeURIComponent(runId)}`, signal);
+
+export const postNote = (runId: string, author: string, text: string) =>
+  postJson<Finding>(`/v1/runs/${encodeURIComponent(runId)}/notes`, { author, text });
+
+export const createReport = (runId: string) => postJson<ReportOut>("/v1/reports", { run_id: runId });

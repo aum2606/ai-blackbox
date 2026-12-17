@@ -191,6 +191,33 @@ export interface ResultsOut {
   result_artifact_id: string | null;
 }
 
+export interface EvidenceLink {
+  type: string;
+  id: string;
+}
+
+export interface Finding {
+  template: string;
+  evidence_class: "observed" | "measured" | "inferred" | "intervened";
+  claim: string;
+  caveats: string[];
+  evidence: EvidenceLink[];
+  author: string | null;
+}
+
+export interface FindingsOut {
+  findings: Finding[];
+  missing_data: string[];
+}
+
+export interface ReportOut {
+  id: string;
+  run_id: string;
+  report_version: string;
+  report_sha256: string;
+  created_at: string;
+}
+
 export interface SpanOut {
   span_id: string;
   trace_id: string;

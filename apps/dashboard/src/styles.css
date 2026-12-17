@@ -11,3 +11,4 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
 table { border-collapse: collapse; }
 th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 0.25rem 0.5rem; text-align: right; }
 th[scope="row"], caption { text-align: left; }
+button[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; }

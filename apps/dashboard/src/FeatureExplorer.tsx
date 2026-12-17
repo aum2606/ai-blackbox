@@ -26,14 +26,20 @@ const describe = (m: MeasurementOut) =>
   `${m.hook_name} at position ${m.token_position}${m.final_prompt_token ? " (final prompt token)" : ""}`;
 
 // SAE features of one activation: values are measured, labels are inferred and unverified.
-export function FeatureExplorer({ activations }: { activations: MeasurementOut[] }) {
-  const preferred = activations.find((m) => m.final_prompt_token) ?? activations[0];
-  const [selectedId, setSelectedId] = useState(preferred.id);
+export function FeatureExplorer({
+  activations,
+  selectedId,
+  onSelect,
+}: {
+  activations: MeasurementOut[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
   const [state, setState] = useState<{ id: string; result: Loaded<FeatureSetOut> }>({
-    id: preferred.id,
+    id: selectedId,
     result: { kind: "loading" },
   });
-  const selected = activations.find((m) => m.id === selectedId) ?? preferred;
+  const selected = activations.find((m) => m.id === selectedId) ?? activations[0];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,7 +64,7 @@ export function FeatureExplorer({ activations }: { activations: MeasurementOut[]
       <h4>SAE features</h4>
       <label>
         Activation{" "}
-        <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
+        <select value={selectedId} onChange={(e) => onSelect(e.target.value)}>
           {activations.map((m) => (
             <option key={m.id} value={m.id}>
               {describe(m)}

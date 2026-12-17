@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiRequestError, fetchArtifact, fetchRun } from "./api";
+import { Investigation } from "./Investigation";
 import { NeuralExplorer } from "./NeuralExplorer";
 import type { ArtifactOut, InvocationOut, RetrievalOut, RunOut, SpanOut } from "./types";
 
@@ -216,6 +217,7 @@ export function RunPage({ runId }: { runId: string | null }) {
           <RetrievedDocument retrievals={state.run.retrievals} />
           <Invocations invocations={state.run.invocations} />
           <Trace spans={state.run.spans} traceId={state.run.trace_id} />
+          <Investigation run={state.run} />
         </>
       )}
     </main>

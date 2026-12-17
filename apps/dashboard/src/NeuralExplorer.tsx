@@ -11,6 +11,7 @@ type State =
 // Layer x token-position grid of activation L2 norms. Measurements only: no interpretation.
 export function NeuralExplorer({ invocation }: { invocation: InvocationOut }) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [chosenId, setChosenId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,8 +42,9 @@ export function NeuralExplorer({ invocation }: { invocation: InvocationOut }) {
   }
   const hooks = [...new Set(activations.map((m) => m.hook_name))].sort();
   const positions = [...new Set(activations.map((m) => m.token_position))].sort((a, b) => a - b);
-  const norm = (hook: string, position: number) =>
-    activations.find((m) => m.hook_name === hook && m.token_position === position)?.summary.l2_norm;
+  const cell = (hook: string, position: number) =>
+    activations.find((m) => m.hook_name === hook && m.token_position === position);
+  const selectedId = chosenId ?? (activations.find((m) => m.final_prompt_token) ?? activations[0]).id;
   const replay = state.job?.replay;
 
   return (
@@ -71,15 +73,27 @@ export function NeuralExplorer({ invocation }: { invocation: InvocationOut }) {
             <tr key={hook}>
               <th scope="row">{hook}</th>
               {positions.map((p) => {
-                const value = norm(hook, p);
-                return <td key={p}>{typeof value === "number" ? value.toFixed(2) : "not captured"}</td>;
+                const measurement = cell(hook, p);
+                return (
+                  <td key={p}>
+                    {measurement ? (
+                      <button type="button" aria-pressed={measurement.id === selectedId}
+                        onClick={() => setChosenId(measurement.id)}>
+                        {measurement.summary.l2_norm.toFixed(2)}
+                      </button>
+                    ) : (
+                      "not captured"
+                    )}
+                  </td>
+                );
               })}
             </tr>
           ))}
         </tbody>
       </table>
       <p>These are measured activation sizes. They are not an explanation of the model's reasoning.</p>
-      <FeatureExplorer activations={activations} />
+      <p>Select a cell to see that activation's features.</p>
+      <FeatureExplorer activations={activations} selectedId={selectedId} onSelect={setChosenId} />
     </>
   );
 }
