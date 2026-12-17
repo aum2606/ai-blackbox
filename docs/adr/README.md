@@ -15,3 +15,4 @@ Decisions come from ADD v1.1 §16 (ADR-001..008) plus later additions. A deviati
 - [ADR-011 Pythia-70m-deduped with PyTorch hooks](adr-011.md)
 - [ADR-012 Phase 4 SAE, labels and paraphrases](adr-012.md)
 - [ADR-013 Phase 5 causal experiment design](adr-013.md)
+- [ADR-014 Phase 6 findings, reports and access](adr-014.md)
