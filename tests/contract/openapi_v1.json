@@ -439,6 +439,62 @@
         "title": "ComparedSideOut",
         "type": "object"
       },
+      "DocumentEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_key": {
+            "title": "Doc Key",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "valid_from": {
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "doc_key",
+          "version",
+          "sha256",
+          "valid_from",
+          "valid_to",
+          "rank",
+          "score"
+        ],
+        "title": "DocumentEntry",
+        "type": "object"
+      },
       "DocumentOut": {
         "properties": {
           "artifact_id": {
@@ -529,6 +585,121 @@
           "error"
         ],
         "title": "ErrorOut",
+        "type": "object"
+      },
+      "EvidenceClass": {
+        "enum": [
+          "observed",
+          "measured",
+          "inferred",
+          "intervened"
+        ],
+        "title": "EvidenceClass",
+        "type": "string"
+      },
+      "EvidenceLink": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "run",
+              "invocation",
+              "document",
+              "measurement",
+              "encoding",
+              "annotation",
+              "experiment",
+              "attempt",
+              "artifact",
+              "report"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "title": "EvidenceLink",
+        "type": "object"
+      },
+      "ExperimentEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_number": {
+            "title": "Attempt Number",
+            "type": "integer"
+          },
+          "error_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Type"
+          },
+          "experiment_id": {
+            "title": "Experiment Id",
+            "type": "string"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/Manifest"
+          },
+          "manifest_sha256": {
+            "title": "Manifest Sha256",
+            "type": "string"
+          },
+          "result_artifact_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Artifact Sha256"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "trial_count": {
+            "title": "Trial Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "experiment_id",
+          "manifest",
+          "manifest_sha256",
+          "status",
+          "attempt_number",
+          "error_type",
+          "summary",
+          "trial_count",
+          "result_artifact_sha256"
+        ],
+        "title": "ExperimentEntry",
         "type": "object"
       },
       "ExperimentOut": {
@@ -784,6 +955,82 @@
         "title": "FeatureSetOut",
         "type": "object"
       },
+      "Finding": {
+        "additionalProperties": false,
+        "description": "One claim, its evidence class, its fixed caveats and what it rests on.",
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "caveats": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceLink"
+            },
+            "minItems": 1,
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_class": {
+            "$ref": "#/components/schemas/EvidenceClass"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "evidence_class",
+          "claim",
+          "evidence"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "FindingsOut": {
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "missing_data": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "findings",
+          "missing_data"
+        ],
+        "title": "FindingsOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -848,6 +1095,86 @@
           "site"
         ],
         "title": "Intervention",
+        "type": "object"
+      },
+      "InvocationEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "model_revision": {
+            "title": "Model Revision",
+            "type": "string"
+          },
+          "neural_access": {
+            "title": "Neural Access",
+            "type": "string"
+          },
+          "output_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Sha256"
+          },
+          "prompt_sha256": {
+            "title": "Prompt Sha256",
+            "type": "string"
+          },
+          "sampling_config": {
+            "additionalProperties": true,
+            "title": "Sampling Config",
+            "type": "object"
+          },
+          "span_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Span Id"
+          },
+          "token_ids": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenIdsEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tokenizer_revision": {
+            "title": "Tokenizer Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "span_id",
+          "model_id",
+          "model_revision",
+          "tokenizer_revision",
+          "prompt_sha256",
+          "output_sha256",
+          "sampling_config",
+          "neural_access",
+          "token_ids"
+        ],
+        "title": "InvocationEntry",
         "type": "object"
       },
       "InvocationOut": {
@@ -1032,6 +1359,86 @@
         "title": "Manifest",
         "type": "object"
       },
+      "MeasurementEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_sha256": {
+            "title": "Artifact Sha256",
+            "type": "string"
+          },
+          "final_prompt_token": {
+            "title": "Final Prompt Token",
+            "type": "boolean"
+          },
+          "hook_name": {
+            "title": "Hook Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invocation_id": {
+            "title": "Invocation Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "layer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer"
+          },
+          "sae": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaeEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Summary",
+            "type": "object"
+          },
+          "token_position": {
+            "title": "Token Position",
+            "type": "integer"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "invocation_id",
+          "kind",
+          "hook_name",
+          "layer",
+          "token_position",
+          "final_prompt_token",
+          "artifact_sha256",
+          "verified",
+          "summary",
+          "sae"
+        ],
+        "title": "MeasurementEntry",
+        "type": "object"
+      },
       "MeasurementOut": {
         "properties": {
           "artifact_id": {
@@ -1166,6 +1573,29 @@
         "title": "ModelRef",
         "type": "object"
       },
+      "NoteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Author",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "author",
+          "text"
+        ],
+        "title": "NoteIn",
+        "type": "object"
+      },
       "RandomSiteOut": {
         "properties": {
           "max": {
@@ -1195,6 +1625,178 @@
           "values"
         ],
         "title": "RandomSiteOut",
+        "type": "object"
+      },
+      "Report": {
+        "additionalProperties": false,
+        "properties": {
+          "code_commit": {
+            "title": "Code Commit",
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentEntry"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "experiments": {
+            "items": {
+              "$ref": "#/components/schemas/ExperimentEntry"
+            },
+            "title": "Experiments",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "fixture_manifest_sha256": {
+            "title": "Fixture Manifest Sha256",
+            "type": "string"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          },
+          "invocations": {
+            "items": {
+              "$ref": "#/components/schemas/InvocationEntry"
+            },
+            "title": "Invocations",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementEntry"
+            },
+            "title": "Measurements",
+            "type": "array"
+          },
+          "missing_data": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Data",
+            "type": "array"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "string"
+          },
+          "report_sha256": {
+            "default": "",
+            "title": "Report Sha256",
+            "type": "string"
+          },
+          "report_version": {
+            "title": "Report Version",
+            "type": "string"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunEntry"
+          },
+          "sae_release": {
+            "title": "Sae Release",
+            "type": "string"
+          },
+          "sae_revision": {
+            "title": "Sae Revision",
+            "type": "string"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/SpanEntry"
+            },
+            "title": "Spans",
+            "type": "array"
+          },
+          "tolerances": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Tolerances",
+            "type": "object"
+          }
+        },
+        "required": [
+          "report_version",
+          "report_id",
+          "generated_at",
+          "code_commit",
+          "fixture_manifest_sha256",
+          "sae_release",
+          "sae_revision",
+          "run",
+          "documents",
+          "invocations",
+          "spans",
+          "measurements",
+          "experiments",
+          "findings",
+          "missing_data",
+          "limitations",
+          "tolerances"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "ReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "ReportIn",
+        "type": "object"
+      },
+      "ReportOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "report_sha256": {
+            "title": "Report Sha256",
+            "type": "string"
+          },
+          "report_version": {
+            "title": "Report Version",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "report_version",
+          "report_sha256",
+          "created_at"
+        ],
+        "title": "ReportOut",
         "type": "object"
       },
       "ResultsOut": {
@@ -1345,6 +1947,86 @@
         "title": "RunCreated",
         "type": "object"
       },
+      "RunEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Text"
+          },
+          "capture_content": {
+            "title": "Capture Content",
+            "type": "boolean"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "error_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Type"
+          },
+          "expected_answer": {
+            "title": "Expected Answer",
+            "type": "string"
+          },
+          "question_variant": {
+            "title": "Question Variant",
+            "type": "integer"
+          },
+          "retrieval_fault": {
+            "title": "Retrieval Fault",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          }
+        },
+        "required": [
+          "run_id",
+          "case_id",
+          "retrieval_fault",
+          "question_variant",
+          "trace_id",
+          "status",
+          "error_type",
+          "capture_content",
+          "answer_text",
+          "expected_answer"
+        ],
+        "title": "RunEntry",
+        "type": "object"
+      },
       "RunOut": {
         "properties": {
           "answer": {
@@ -1469,6 +2151,53 @@
         "title": "RunOut",
         "type": "object"
       },
+      "SaeEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "layer": {
+            "title": "Layer",
+            "type": "integer"
+          },
+          "relative_error": {
+            "title": "Relative Error",
+            "type": "number"
+          },
+          "release": {
+            "title": "Release",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release",
+          "revision",
+          "layer",
+          "features",
+          "relative_error"
+        ],
+        "title": "SaeEntry",
+        "type": "object"
+      },
       "SeedPolicy": {
         "additionalProperties": false,
         "properties": {
@@ -1520,6 +2249,42 @@
           "annotation"
         ],
         "title": "SharedFeatureOut",
+        "type": "object"
+      },
+      "SpanEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent_span_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Span Id"
+          },
+          "span_id": {
+            "title": "Span Id",
+            "type": "string"
+          },
+          "status_code": {
+            "title": "Status Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "span_id",
+          "parent_span_id",
+          "name",
+          "status_code"
+        ],
+        "title": "SpanEntry",
         "type": "object"
       },
       "SpanOut": {
@@ -1664,6 +2429,31 @@
           "control_failures"
         ],
         "title": "SummaryOut",
+        "type": "object"
+      },
+      "TokenIdsEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "output": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Output",
+            "type": "array"
+          },
+          "prompt": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Prompt",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prompt",
+          "output"
+        ],
+        "title": "TokenIdsEntry",
         "type": "object"
       },
       "TrialOut": {
@@ -2422,6 +3212,200 @@
         "summary": "Get Features"
       }
     },
+    "/v1/reports": {
+      "get": {
+        "operationId": "list_reports_v1_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReportOut"
+                  },
+                  "title": "Response List Reports V1 Reports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Reports"
+      },
+      "post": {
+        "operationId": "create_report_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Report"
+      }
+    },
+    "/v1/reports/{report_id}": {
+      "get": {
+        "operationId": "get_report_v1_reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report"
+      }
+    },
+    "/v1/reports/{report_id}/markdown": {
+      "get": {
+        "operationId": "get_report_markdown_v1_reports__report_id__markdown_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report Markdown"
+      }
+    },
     "/v1/runs": {
       "post": {
         "operationId": "create_run_v1_runs_post",
@@ -2517,6 +3501,115 @@
           }
         },
         "summary": "Get Run"
+      }
+    },
+    "/v1/runs/{run_id}/findings": {
+      "get": {
+        "operationId": "get_findings_v1_runs__run_id__findings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Findings"
+      }
+    },
+    "/v1/runs/{run_id}/notes": {
+      "post": {
+        "description": "A researcher's interpretation: always ``inferred``, attributed, never edited.",
+        "operationId": "add_note_v1_runs__run_id__notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Finding"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Note"
       }
     }
   }

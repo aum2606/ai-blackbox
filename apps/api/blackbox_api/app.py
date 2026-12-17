@@ -26,6 +26,7 @@ from trace_ingest.queries import list_spans
 
 from blackbox_api.errors import ApiError
 from blackbox_api.experiment_routes import TokenizerFactory, experiment_router, load_encoder
+from blackbox_api.report_routes import report_router
 from blackbox_api.schemas import (
     AnnotationOut,
     AnswerOut,
@@ -85,6 +86,7 @@ def create_app(
         return response
 
     app.include_router(experiment_router(engine, tokenizer_factory))
+    app.include_router(report_router(engine, store_root))
 
     @app.exception_handler(ExperimentError)
     async def _experiment_error(request: Request, err: ExperimentError) -> JSONResponse:

@@ -1,9 +1,10 @@
 """Versioned /v1 request and response models. The dashboard types mirror these."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from experiment_engine.manifest import Manifest
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from reporting.model import Finding
 
 
 class RunCreate(BaseModel):
@@ -287,6 +288,32 @@ class ResultsOut(BaseModel):
     summary: SummaryOut
     trials: list[TrialOut]
     result_artifact_id: str | None
+
+
+class NoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    author: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class FindingsOut(BaseModel):
+    findings: list[Finding]
+    missing_data: list[str]  # what is not available, so absence is not read as a result
+
+
+class ReportIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str
+
+
+class ReportOut(BaseModel):
+    id: str
+    run_id: str
+    report_version: str
+    report_sha256: str
+    created_at: str
 
 
 class HealthOut(BaseModel):
