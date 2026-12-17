@@ -13,6 +13,7 @@ PHASE2_TABLES = {"artifacts", "artifact_lineage", "trace_events"}
 PHASE3_TABLES = {"token_sequences", "capture_jobs", "measurements"}
 PHASE4_TABLES = {"sae_encodings", "feature_annotations"}
 PHASE5_TABLES = {"experiments", "experiment_attempts", "experiment_trials"}
+PHASE6_TABLES = {"findings", "finding_evidence", "reports"}
 
 
 @pytest.fixture
@@ -126,4 +127,16 @@ def test_phase5_tables_upgrade_and_downgrade(db_url: str) -> None:
     command.downgrade(config, "0004")
     engine = make_engine(db_url)
     assert not PHASE5_TABLES & set(inspect(engine).get_table_names())
+    engine.dispose()
+
+
+def test_phase6_tables_upgrade_and_downgrade(db_url: str) -> None:
+    config = _alembic(db_url)
+    command.upgrade(config, "head")
+    engine = make_engine(db_url)
+    assert PHASE6_TABLES <= set(inspect(engine).get_table_names())
+    engine.dispose()
+    command.downgrade(config, "0005")
+    engine = make_engine(db_url)
+    assert not PHASE6_TABLES & set(inspect(engine).get_table_names())
     engine.dispose()
