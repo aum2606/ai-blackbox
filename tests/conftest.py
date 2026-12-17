@@ -3,13 +3,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from demo_rag.backends import Generation
-from evidence_store.engine import make_engine
+from evidence_store.engine import make_engine, upgrade_database
 from sqlalchemy import Engine
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
@@ -20,10 +16,7 @@ def artifact_root(tmp_path: Path) -> Path:
 def _migrated_engine(path: Path) -> Engine:
     """Engine on a fresh, fully migrated SQLite file."""
     url = f"sqlite:///{path}"
-    config = Config(str(REPO_ROOT / "alembic.ini"))
-    config.set_main_option("script_location", str(REPO_ROOT / "migrations"))
-    config.set_main_option("sqlalchemy.url", url)
-    command.upgrade(config, "head")
+    upgrade_database(url)
     return make_engine(url)
 
 

@@ -3,20 +3,27 @@
 ``python -m experiment_worker``                    runs one queued capture, else one experiment
 ``python -m experiment_worker annotate --layer 3`` builds candidate feature labels for a layer
 ``python -m experiment_worker sweep --case case_0007`` queues one experiment per layer and site
+``python -m experiment_worker reproduce report.json`` re-runs a report on an empty database
 """
 
 import argparse
+import functools
 import os
+import tempfile
+from pathlib import Path
 
 from demo_rag.fixtures import FixtureError
-from evidence_store.engine import artifact_root, database_url, make_engine
+from evidence_store.engine import artifact_root, database_url, make_engine, upgrade_database
 from experiment_engine.alignment import ExperimentError
 from experiment_engine.runner import PatchAdapter
 from feature_analysis.release import SUPPORTED_LAYERS, FeatureAdapter
 from instrumentation.plan import CaptureAdapter
+from pydantic import ValidationError
+from reporting.report import Report
 
 from experiment_worker.annotate import PromptEncoder, annotate
 from experiment_worker.experiments import run_experiment_once, sweep
+from experiment_worker.reproduce import Models, ReproduceError, reproduce
 from experiment_worker.worker import DEFAULT_TIMEOUT_SECONDS, run_once
 
 
@@ -63,6 +70,45 @@ def load_prompt_encoder(layer: int) -> PromptEncoder:
     return encode
 
 
+def _reproduce_models() -> Models:
+    """One pythia instance shared by patching, capture and tokenizing."""
+    from instrumentation.pythia import PythiaAdapter  # imports torch
+
+    adapter = functools.lru_cache(maxsize=1)(PythiaAdapter)
+    return Models(
+        patch=adapter,
+        capture=adapter,
+        sae=functools.lru_cache(maxsize=None)(_load_sae),
+        encode=lambda text: adapter().tokenize(text),
+    )
+
+
+def _run_reproduce(report_path: str, database: str | None) -> None:
+    try:
+        report = Report.model_validate_json(Path(report_path).read_bytes())
+    except (OSError, ValidationError) as err:
+        raise SystemExit(f"cannot read the report: {err}") from err
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+        url = database or f"sqlite:///{Path(scratch) / 'reproduce.db'}"
+        upgrade_database(url)
+        engine = make_engine(url)
+        try:
+            checks = reproduce(report, engine, Path(scratch) / "artifacts", _reproduce_models())
+        except ReproduceError as err:
+            raise SystemExit(f"{err.code}: {err}") from err
+        finally:
+            engine.dispose()
+    for check in checks:
+        status = "match" if check.ok else "MISMATCH"
+        print(f"{status:8} {check.name}: reported {check.reported}, reproduced {check.reproduced}")
+    failed = sum(not c.ok for c in checks)
+    print(f"{len(checks)} values compared, {failed} mismatched")
+    if failed:
+        raise SystemExit(1)
+    if not checks:
+        print("nothing in this report can be re-run (no experiments or captures)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="experiment_worker")
     commands = parser.add_subparsers(dest="command")
@@ -73,7 +119,13 @@ def main() -> None:
     grid.add_argument("--sites", default="first_divergent,suffix:1", help="comma-separated")
     grid.add_argument("--question-variant", type=int, choices=[0, 1, 2], default=0)
     grid.add_argument("--repeats", type=int, choices=range(1, 21), default=5, metavar="1-20")
+    again = commands.add_parser("reproduce", help="re-run a JSON report and compare")
+    again.add_argument("report")
+    again.add_argument("--database", help="an empty database URL (default: a temporary file)")
     args = parser.parse_args()
+    if args.command == "reproduce":
+        _run_reproduce(args.report, args.database)
+        return
     engine = make_engine(database_url())
 
     if args.command == "sweep":

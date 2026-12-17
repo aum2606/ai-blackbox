@@ -4,10 +4,13 @@ import os
 from pathlib import Path
 from typing import Any
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import make_url
 
 DEFAULT_URL = "sqlite:///./.local/blackbox.db"
+_REPO = Path(__file__).resolve().parents[2]
 
 
 def database_url() -> str:
@@ -44,3 +47,11 @@ def make_engine(url: str) -> Engine:
         cursor.close()
 
     return engine
+
+
+def upgrade_database(url: str) -> None:
+    """Apply every migration to ``url`` (same as ``alembic upgrade head``)."""
+    config = Config(str(_REPO / "alembic.ini"))
+    config.set_main_option("script_location", str(_REPO / "migrations"))
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+    command.upgrade(config, "head")

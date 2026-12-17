@@ -4,7 +4,7 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
-from experiment_engine.manifest import Encoder, resolve_manifest
+from experiment_engine.manifest import Encoder, Manifest, resolve_manifest
 from reporting.evidence import GroundTruth
 from run_registry import experiments as registry
 from sqlalchemy import Engine
@@ -52,8 +52,7 @@ def ground_truth(case_id: str, question_variant: int = 0) -> GroundTruth:
     )
 
 
-def submit_experiment(
-    engine: Engine,
+def case_manifest(
     encode: Encoder,
     *,
     case_id: str,
@@ -62,8 +61,8 @@ def submit_experiment(
     question_variant: int = 0,
     repeats: int = 5,
     base_seed: int = 42,
-) -> tuple[registry.ExperimentRecord, bool]:
-    """Resolve the full manifest (refusing what cannot run) and queue it. Used by API and CLI."""
+) -> Manifest:
+    """Resolve the full manifest for one case, refusing what cannot run."""
     inputs = experiment_inputs(case_id, question_variant)
     manifest, _ = resolve_manifest(
         case_id=case_id,
@@ -78,6 +77,30 @@ def submit_experiment(
         repeats=repeats,
         base_seed=base_seed,
         encode=encode,
+    )
+    return manifest
+
+
+def submit_experiment(
+    engine: Engine,
+    encode: Encoder,
+    *,
+    case_id: str,
+    layer: int,
+    site: str,
+    question_variant: int = 0,
+    repeats: int = 5,
+    base_seed: int = 42,
+) -> tuple[registry.ExperimentRecord, bool]:
+    """Queue the resolved manifest. Used by the API and the CLI sweep."""
+    manifest = case_manifest(
+        encode,
+        case_id=case_id,
+        layer=layer,
+        site=site,
+        question_variant=question_variant,
+        repeats=repeats,
+        base_seed=base_seed,
     )
     with engine.begin() as conn:
         return registry.submit(
