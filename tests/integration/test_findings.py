@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from demo_rag.backends import Backend
+from demo_rag.backends import FIXTURE_BACKEND, Backend
 from demo_rag.experiments import ground_truth, submit_experiment
 from demo_rag.pipeline import run_case
 from experiment_worker.experiments import run_experiment_once
@@ -24,9 +24,14 @@ HOOK = "blocks.3.hook_resid_post"
 
 def _run(engine: Engine, root: Path, capture: bool, backend: Backend | None = None) -> str:
     tracer = make_tracer_provider(engine).get_tracer("test")
-    kwargs = {"backend": backend} if backend else {}
     return run_case(
-        engine, tracer, root, "case_0007", "stale_version", capture_content=capture, **kwargs
+        engine,
+        tracer,
+        root,
+        "case_0007",
+        "stale_version",
+        capture_content=capture,
+        backend=backend or FIXTURE_BACKEND,
     ).run_id
 
 
