@@ -65,6 +65,7 @@ packages = [
     "packages/experiment_engine",
     "packages/feature_analysis",
     "packages/instrumentation",
+    "packages/reporting",
     "packages/run_registry",
     "packages/trace_schema",
     "packages/trace_ingest",

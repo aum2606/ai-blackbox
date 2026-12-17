@@ -4,6 +4,9 @@ import hashlib
 from collections.abc import Callable
 from typing import Any
 
+from feature_analysis.release import FeatureEncoding
+from instrumentation.plan import CaptureData, CapturedMeasurement, CapturePlan, hook_layer
+
 
 def token(word: str) -> int:
     return int(hashlib.sha256(word.encode()).hexdigest()[:7], 16)
@@ -31,3 +34,36 @@ class StubModel:
         cap_position = token_ids.index(token("500"))
         helps = which == "clean" and position == cap_position == source
         return {token("800"): 2.0 if helps else 0.0, token("500"): 1.0}
+
+
+class StubCaptureAdapter:
+    """Replays the StubBackend's 5 tokens [1,2,3 | 4,5]; greedy choices match its output."""
+
+    def capture(self, token_ids: list[int], plan: CapturePlan) -> CaptureData:
+        return CaptureData(
+            measurements=[
+                CapturedMeasurement(
+                    "activation",
+                    hook,
+                    hook_layer(hook),
+                    position,
+                    "float32",
+                    [512],
+                    f"tensor-{position}".encode(),
+                    {"l2_norm": 1.0 + position, "mean": 0.0, "max_abs": 1.0},
+                )
+                for hook in plan.hooks
+                for position in plan.positions
+            ],
+            argmax_ids=[0, 0, 4, 5, 0],
+            max_logit_diff=0.0,
+            runtime={"mode": "teacher_forced", "device": "cpu"},
+        )
+
+
+class StubSAE:
+    def __init__(self, layer: int) -> None:
+        self.layer = layer
+
+    def encode_payload(self, payload: bytes) -> FeatureEncoding:
+        return FeatureEncoding(((7, 1.5), (9, 0.5), (11, 0.25)), 0.1, 0.2, 3.0)

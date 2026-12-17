@@ -96,6 +96,14 @@ def get_job(conn: Connection, job_id: str) -> JobRecord | None:
     return None if row is None else _job(row)
 
 
+def jobs_for(conn: Connection, invocation_id: str) -> list[JobRecord]:
+    rows = conn.execute(
+        text("SELECT * FROM capture_jobs WHERE invocation_id = :inv ORDER BY created_at, id"),
+        {"inv": invocation_id},
+    )
+    return [_job(r) for r in rows]
+
+
 def recover_stale(conn: Connection) -> int:
     """Single worker: a row still ``running`` at start belongs to an interrupted process."""
     return conn.execute(

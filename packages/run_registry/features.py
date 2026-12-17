@@ -30,6 +30,7 @@ class EncodingRecord:
 
 @dataclass(frozen=True)
 class AnnotationRecord:
+    id: str
     feature_id: int
     label: str
     labeling_method: str
@@ -150,6 +151,7 @@ def annotations_for(
         ).first()
         if row is not None:
             found[feature_id] = AnnotationRecord(
+                id=row.id,
                 feature_id=feature_id,
                 label=row.label,
                 labeling_method=row.labeling_method,

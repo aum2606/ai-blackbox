@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from experiment_engine.manifest import Encoder, resolve_manifest
+from reporting.evidence import GroundTruth
 from run_registry import experiments as registry
 from sqlalchemy import Engine
 
@@ -38,6 +39,16 @@ def experiment_inputs(
         corrupt_prompt=render_prompt(stale.text, case.question),
         clean_cap=case.expected_answer.split()[0],
         stale_cap=model.generate(stale.text).split()[0],
+    )
+
+
+def ground_truth(case_id: str, question_variant: int = 0) -> GroundTruth:
+    """The fixture truth a run's answer is judged against, kept apart from system output."""
+    inputs = experiment_inputs(case_id, question_variant)
+    return GroundTruth(
+        expected_answer=load_case(case_id).expected_answer,
+        stale_answer=f"{inputs.stale_cap} units",
+        fixture_manifest_sha256=inputs.fixture_manifest_sha256,
     )
 
 

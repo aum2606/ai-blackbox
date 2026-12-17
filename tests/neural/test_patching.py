@@ -5,6 +5,7 @@ import pytest
 torch = pytest.importorskip("torch")
 from demo_rag.experiments import experiment_inputs  # noqa: E402
 from experiment_engine.alignment import align, resolve_site  # noqa: E402
+from experiment_engine.manifest import EXCLUDED_CASES  # noqa: E402
 from instrumentation.pythia import PythiaAdapter  # noqa: E402
 
 pytestmark = pytest.mark.neural
@@ -43,3 +44,13 @@ def test_patching_the_last_layer_at_the_final_token_restores_the_clean_logits(
     clean_logits, residuals = adapter.layer_outputs(clean, {5})
     patched = adapter.patched_logits(stale, 5, len(stale) - 1, residuals[5][-1])
     torch.testing.assert_close(patched, clean_logits[-1], rtol=1e-5, atol=1e-5)
+
+
+def test_excluded_case_list_matches_the_tokenizer(adapter: PythiaAdapter) -> None:
+    multi = []
+    for n in range(1, 11):
+        inputs = experiment_inputs(f"case_{n:04d}")
+        caps = (inputs.clean_cap, inputs.stale_cap)
+        if any(len(adapter.tokenize(f" {cap}")) != 1 for cap in caps):
+            multi.append(inputs.case_id)
+    assert tuple(multi) == EXCLUDED_CASES

@@ -17,6 +17,8 @@ from experiment_engine.alignment import (
 )
 
 PROTOCOL_VERSION = "0.1.0"
+# Caps that are not one pythia token (protocol §Phase 5); a neural test checks this list.
+EXCLUDED_CASES = ("case_0008", "case_0010")
 CONTROLS = ("clean_baseline", "corrupt_baseline", "sham_patch", "random_site_patch")
 Encoder = Callable[[str], list[int]]
 
