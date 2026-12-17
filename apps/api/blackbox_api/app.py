@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import os
 import uuid
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -24,6 +25,7 @@ from sqlalchemy import Connection, Engine
 from trace_ingest.exporter import make_tracer_provider
 from trace_ingest.queries import list_spans
 
+from blackbox_api.access import check_startup, is_remote_address, token_matches
 from blackbox_api.errors import ApiError
 from blackbox_api.experiment_routes import TokenizerFactory, experiment_router, load_encoder
 from blackbox_api.report_routes import report_router
@@ -70,10 +72,28 @@ def _error(request: Request, status: int, code: str, message: str) -> JSONRespon
 
 
 def create_app(
-    engine: Engine, store_root: Path, tokenizer_factory: TokenizerFactory = load_encoder
+    engine: Engine,
+    store_root: Path,
+    tokenizer_factory: TokenizerFactory = load_encoder,
+    api_token: str | None = None,
 ) -> FastAPI:
     app = FastAPI(title="AI Black Box Lab API", version="0.1.0")
     tracer = make_tracer_provider(engine).get_tracer("blackbox_api")
+
+    # Declared before request_id, so it runs inside it and refusals carry the request ID.
+    @app.middleware("http")
+    async def access_control(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        path = request.scope["path"]
+        if path.startswith("/v1/") and path != "/v1/health":
+            if api_token is not None:
+                if not token_matches(request.headers.get("authorization"), api_token):
+                    return _error(request, 401, "UNAUTHORIZED", "a valid bearer token is required")
+            elif request.client and is_remote_address(request.client.host):
+                # Holds even if the server was started on another interface by mistake.
+                return _error(request, 403, "REMOTE_NOT_ALLOWED", "set BLACKBOX_API_TOKEN first")
+        return await call_next(request)
 
     @app.middleware("http")
     async def request_id(
@@ -409,5 +429,11 @@ def create_app(
 
 
 def app_from_env() -> FastAPI:
-    """Uvicorn factory: ``uvicorn blackbox_api.app:app_from_env --factory --host 127.0.0.1``."""
-    return create_app(make_engine(database_url()), artifact_root())
+    """Uvicorn factory: ``uvicorn blackbox_api.app:app_from_env --factory --host 127.0.0.1``.
+
+    To bind elsewhere, set ``BLACKBOX_BIND_HOST`` to the same value as ``--host`` and set
+    ``BLACKBOX_API_TOKEN``.
+    """
+    token = os.environ.get("BLACKBOX_API_TOKEN") or None
+    check_startup(os.environ.get("BLACKBOX_BIND_HOST", "127.0.0.1"), token)
+    return create_app(make_engine(database_url()), artifact_root(), api_token=token)
