@@ -39,7 +39,7 @@ Held-out, 7 cases (the two multi-token-cap cases are excluded by rule), change i
 ## RQ3: is it stable across wordings?
 
 - Top-16 SAE feature overlap (Jaccard) at the final prompt token across the three wordings: mean 0.58 (no fault) and 0.60 (stale), range 0.39 to 0.88. About 40% of the active features change when only the question is reworded.
-- The spread of the patch effect across wordings is small where the effect is large: about 0.05 at the cap number for layers 0–3 (mean effect 0.26–0.58) and 0.06–0.08 at the final token for layers 3–5 (mean effect 0.38–0.73).
+- The spread of the patch effect across wordings is small where the effect is large: 0.05–0.07 at the cap number for layers 0–3 (mean effect 0.26–0.58) and 0.06–0.08 at the final token for layers 3–5 (mean effect 0.38–0.73).
 - No threshold is claimed to define "stable".
 
 ## RQ4: what does it cost?

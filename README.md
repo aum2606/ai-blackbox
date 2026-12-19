@@ -9,7 +9,7 @@ AI Black Box Lab is a local research tool that links two things that are usually
 
 Everything runs on your own machine. There is no cloud account, no paid API and no GPU requirement.
 
-> **Status: early research software.** Phases 1 to 6 are done (tracing, an evidence store, neural capture, SAE features, controlled experiments and reproducible reports). Evaluation against baselines is planned. See [Roadmap](#roadmap).
+> **Status: early research software.** All seven phases are done, ending in a first evaluation whose main finding is negative for neural diagnosis on this benchmark: see [results](docs/evaluation/results_v1.md). See [Roadmap](#roadmap).
 
 ## The problem it explores
 
@@ -29,6 +29,7 @@ The built-in demo is a small, controlled version of that story. Ten synthetic "r
 | **SAE features** | Top sparse-autoencoder features per activation, candidate labels traced to the exact fixture text (always `unverified`), and a side-by-side comparison of a clean and a stale-document run |
 | **Controlled experiments** | Activation patching between the clean and stale runs, with sham and random-site controls, pre-registered thresholds and every trial stored |
 | **Investigation and reports** | An evidence graph and templated findings per run, attributed researcher notes, and hashed JSON + Markdown reports that can be re-run on an empty database to check every number |
+| **Evaluation and operations** | A frozen evaluation protocol with published results, raw-content expiry with a deletion audit, and hash-verified backup and restore |
 | **Safety by default** | Prompts, answers and token IDs are stored only if you opt in per run. Everything binds to localhost |
 
 ## How it fits together
@@ -165,15 +166,16 @@ Contributors, human or AI, must follow [`rules_v1.1.md`](rules_v1.1.md): build o
 ## Documentation
 
 - [Architecture design document](docs/architecture/AI_Black_Box_Lab_Architecture_v1.1_Free_Tier.md) and [decision records](docs/adr/README.md)
-- Runbooks: [Phase 1: tracing demo](docs/runbooks/phase1_demo.md) · [Phase 2: evidence store](docs/runbooks/phase2_evidence.md) · [Phase 3: neural capture](docs/runbooks/phase3_neural.md) · [Phase 4: SAE features](docs/runbooks/phase4_features.md) · [Phase 5: experiments](docs/runbooks/phase5_experiments.md) · [Phase 6: reports](docs/runbooks/phase6_debugger.md)
-- [Research protocol for the stale-document benchmark](docs/research-protocols/stale_document_v1.md)
+- Runbooks: [Phase 1: tracing demo](docs/runbooks/phase1_demo.md) · [Phase 2: evidence store](docs/runbooks/phase2_evidence.md) · [Phase 3: neural capture](docs/runbooks/phase3_neural.md) · [Phase 4: SAE features](docs/runbooks/phase4_features.md) · [Phase 5: experiments](docs/runbooks/phase5_experiments.md) · [Phase 6: reports](docs/runbooks/phase6_debugger.md) · [Phase 7: evaluation and operations](docs/runbooks/phase7_evaluation_and_ops.md)
+- [Evaluation results](docs/evaluation/results_v1.md), the [evaluation protocol](docs/research-protocols/evaluation_v1.md), the [stale-document protocol](docs/research-protocols/stale_document_v1.md) and the [threat-model review](docs/security/threat_model_review_v1.md)
 - Compatibility reports: [model](docs/compatibility/pythia-70m-deduped.md) · [SAE](docs/compatibility/sae-pythia-70m-deduped-32k.md)
 
 ## Cost, privacy and limits
 
-- **Free to run:** no cloud services, paid APIs, or accounts. Optional free notebook use is planned, never required.
+- **Free to run:** no cloud services, paid APIs, or accounts. A free-notebook handoff for larger models is not built yet and would be optional.
 - **Private by default:** the API binds to `127.0.0.1`. Prompt, answer and token IDs are stored only when you pass `--capture-content`. Demo data is synthetic.
-- **Not production software:** access is local by default, or one shared token if you set it (no users, roles or TLS), so keep it off untrusted networks. Retention and deletion of stored artifacts are not enforced yet.
+- **Not production software:** access is local by default, or one shared token if you set it (no users, roles or TLS), so keep it off untrusted networks. Raw run content expires after 30 days by default (`purge`).
+- **Evaluation:** on this benchmark a trace-only rule diagnoses every held-out run and neural evidence adds nothing; the benchmark cannot show a benefit. See the results for what that does and does not mean.
 - **Small model, small claims:** pythia-70m often answers the demo questions wrongly. Capture and SAE features show that the pipeline works, not that the model "knows" something; feature labels are guesses from a tiny prompt set.
 - **Windows and Linux/macOS:** developed and tested on Windows 11; other platforms are untested.
 
@@ -187,7 +189,7 @@ Contributors, human or AI, must follow [`rules_v1.1.md`](rules_v1.1.md): build o
 | 4 | Sparse autoencoder (SAE) feature exploration | Done (`v0.4-features`) |
 | 5 | Controlled clean/corrupt experiments with controls | Done (`v0.5-causal`) |
 | 6 | Combined research debugger and report export | Done (`v0.6-debugger`) |
-| 7 | Evaluation and hardening | Planned |
+| 7 | Evaluation and hardening | Done (`v1.0-research-demo`) |
 
 ## License
 
