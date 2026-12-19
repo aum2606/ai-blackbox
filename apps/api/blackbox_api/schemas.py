@@ -67,6 +67,7 @@ class ArtifactOut(BaseModel):
     nbytes: int
     category: str
     parents: list[str]
+    purged: bool  # deleted by the retention rule; the hash and audit row remain
     verified: bool  # true only if the stored bytes were re-hashed on this request and match
     integrity_error: str | None  # error code when verified is false
 
@@ -84,6 +85,7 @@ class SpanOut(_FromRecord):
 
 class AnswerOut(BaseModel):
     captured: bool  # false: the text was not stored; only its hash is known
+    purged: bool  # the text was stored but has since expired
     text: str | None
     sha256: str | None
 

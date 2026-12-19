@@ -106,6 +106,7 @@ class MeasurementEntry(_Entry):
     final_prompt_token: bool
     artifact_sha256: str
     verified: bool
+    purged: bool = False
     summary: dict[str, float]
     sae: SaeEntry | None
 
@@ -250,6 +251,7 @@ def build_report(
                 final_prompt_token=m.final_prompt_token,
                 artifact_sha256=m.artifact_sha256,
                 verified=m.verified,
+                purged=m.purged,
                 summary=m.measurement.summary,
                 sae=(
                     SaeEntry(

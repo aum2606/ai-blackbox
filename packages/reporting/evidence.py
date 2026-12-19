@@ -25,6 +25,7 @@ class MeasurementEvidence:
     final_prompt_token: bool
     artifact_sha256: str
     verified: bool  # the stored bytes were re-hashed while collecting
+    purged: bool  # the tensor was deleted by the retention rule
     encoding: features.EncodingRecord | None
     annotations: dict[int, features.AnnotationRecord]
 
@@ -88,6 +89,7 @@ def collect(
         final = sequences["prompt"].n_tokens - 1 if "prompt" in sequences else None
         for measurement in captures.list_measurements(conn, invocation.id):
             artifact = queries.get_artifact(conn, measurement.artifact_id)
+            purged = bool(artifact and artifact.purged)
             try:
                 get_verified(conn, root, measurement.artifact_id)
                 verified = True
@@ -107,6 +109,7 @@ def collect(
                     final_prompt_token=measurement.token_position == final,
                     artifact_sha256=artifact.sha256 if artifact else "",
                     verified=verified,
+                    purged=purged,
                     encoding=encoding,
                     annotations=annotations,
                 )

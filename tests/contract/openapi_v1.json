@@ -55,6 +55,10 @@
             "title": "Captured",
             "type": "boolean"
           },
+          "purged": {
+            "title": "Purged",
+            "type": "boolean"
+          },
           "sha256": {
             "anyOf": [
               {
@@ -80,6 +84,7 @@
         },
         "required": [
           "captured",
+          "purged",
           "text",
           "sha256"
         ],
@@ -122,6 +127,10 @@
             "title": "Parents",
             "type": "array"
           },
+          "purged": {
+            "title": "Purged",
+            "type": "boolean"
+          },
           "sha256": {
             "title": "Sha256",
             "type": "string"
@@ -138,6 +147,7 @@
           "nbytes",
           "category",
           "parents",
+          "purged",
           "verified",
           "integrity_error"
         ],
@@ -1396,6 +1406,11 @@
               }
             ],
             "title": "Layer"
+          },
+          "purged": {
+            "default": false,
+            "title": "Purged",
+            "type": "boolean"
           },
           "sae": {
             "anyOf": [

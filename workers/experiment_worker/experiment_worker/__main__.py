@@ -5,7 +5,8 @@
 ``python -m experiment_worker sweep --case case_0007`` queues one experiment per layer and site
 ``python -m experiment_worker reproduce report.json`` re-runs a report on an empty database
 ``python -m experiment_worker drain``              runs every queued job with one model load
-``python -m experiment_worker evaluate --split held_out`` runs the frozen evaluation protocol
+``python -m experiment_worker purge [--dry-run]``   deletes expired raw content (RETENTION_RAW_DAYS)
+``python -m experiment_worker evaluate --split held_out`` runs the frozen protocol
 """
 
 import argparse
@@ -13,10 +14,18 @@ import functools
 import os
 import tempfile
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 from demo_rag.fixtures import FixtureError
-from evidence_store.engine import artifact_root, database_url, make_engine, upgrade_database
+from evidence_store.engine import (
+    artifact_root,
+    database_url,
+    make_engine,
+    raw_retention_days,
+    upgrade_database,
+)
+from evidence_store.retention import purge
 from experiment_engine.alignment import ExperimentError
 from experiment_engine.runner import PatchAdapter
 from feature_analysis.release import SUPPORTED_LAYERS, FeatureAdapter
@@ -202,6 +211,9 @@ def main() -> None:
     commands.add_parser(
         "drain", help="run every queued capture and experiment, loading the model once"
     )
+    purging = commands.add_parser("purge", help="delete expired raw content, with an audit trail")
+    purging.add_argument("--dry-run", action="store_true", help="count only; change nothing")
+    purging.add_argument("--days", type=int, help="override RETENTION_RAW_DAYS")
     ev = commands.add_parser(
         "evaluate", help="run the frozen evaluation protocol on a new database"
     )
@@ -212,6 +224,18 @@ def main() -> None:
     again.add_argument("report")
     again.add_argument("--database", help="an empty database URL (default: a temporary file)")
     args = parser.parse_args()
+    if args.command == "purge":
+        days = args.days if args.days is not None else raw_retention_days()
+        with make_engine(database_url()).begin() as conn:
+            done = purge(
+                conn, artifact_root(), now=datetime.now(UTC), days=days, dry_run=args.dry_run
+            )
+        verb = "would delete" if done.dry_run else "deleted"
+        print(
+            f"{verb} {done.artifacts} artifacts ({done.bytes_freed} bytes) and"
+            f" {done.answers} stored answers older than {days} days"
+        )
+        return
     if args.command == "evaluate":
         _run_evaluation(args.split, args.out, args.workdir)
         return

@@ -102,10 +102,13 @@ def _write_atomically(destination: Path, payload: bytes, sha256: str) -> None:
 def get_verified(conn: Connection, root: Path, artifact_id: str) -> bytes:
     """Read an artifact and re-hash it on every read."""
     row = conn.execute(
-        text("SELECT sha256, relative_path FROM artifacts WHERE id = :id"), {"id": artifact_id}
+        text("SELECT sha256, relative_path, purged_at FROM artifacts WHERE id = :id"),
+        {"id": artifact_id},
     ).one_or_none()
     if row is None:
         raise ArtifactError("ARTIFACT_NOT_FOUND", f"unknown artifact {artifact_id!r}")
+    if row.purged_at is not None:
+        raise ArtifactError("ARTIFACT_PURGED", f"{artifact_id} was deleted by the retention rule")
     root = root.resolve()
     path = (root / str(row.relative_path)).resolve()
     if not path.is_relative_to(root):

@@ -457,6 +457,11 @@
           ],
           "title": "Layer"
         },
+        "purged": {
+          "default": false,
+          "title": "Purged",
+          "type": "boolean"
+        },
         "sae": {
           "anyOf": [
             {

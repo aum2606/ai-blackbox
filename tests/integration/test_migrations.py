@@ -14,6 +14,7 @@ PHASE3_TABLES = {"token_sequences", "capture_jobs", "measurements"}
 PHASE4_TABLES = {"sae_encodings", "feature_annotations"}
 PHASE5_TABLES = {"experiments", "experiment_attempts", "experiment_trials"}
 PHASE6_TABLES = {"findings", "finding_evidence", "reports"}
+PHASE7_TABLES = {"deletion_audit"}
 
 
 @pytest.fixture
@@ -139,4 +140,20 @@ def test_phase6_tables_upgrade_and_downgrade(db_url: str) -> None:
     command.downgrade(config, "0005")
     engine = make_engine(db_url)
     assert not PHASE6_TABLES & set(inspect(engine).get_table_names())
+    engine.dispose()
+
+
+def test_phase7_adds_and_removes_the_retention_columns(db_url: str) -> None:
+    config = _alembic(db_url)
+    command.upgrade(config, "head")
+    engine = make_engine(db_url)
+    inspector = inspect(engine)
+    assert PHASE7_TABLES <= set(inspector.get_table_names())
+    assert "purged_at" in {c["name"] for c in inspector.get_columns("artifacts")}
+    assert "content_purged_at" in {c["name"] for c in inspector.get_columns("runs")}
+    engine.dispose()
+    command.downgrade(config, "0006")
+    engine = make_engine(db_url)
+    assert not PHASE7_TABLES & set(inspect(engine).get_table_names())
+    assert "purged_at" not in {c["name"] for c in inspect(engine).get_columns("artifacts")}
     engine.dispose()

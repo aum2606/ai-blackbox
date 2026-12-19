@@ -1,6 +1,6 @@
 """Human-readable rendering of a Report. Everything comes from the report; nothing is added."""
 
-from reporting.report import Report
+from reporting.report import MeasurementEntry, Report
 
 _CLASS_TITLES = {
     "observed": "Observed (what the system saw)",
@@ -15,6 +15,12 @@ def _escape(value: str) -> str:
     for old, new in (("\\", "\\\\"), ("<", "&lt;"), ("[", "\\["), ("|", "\\|"), ("`", "\\`")):
         value = value.replace(old, new)
     return " ".join(value.split())
+
+
+def _status(m: MeasurementEntry) -> str:
+    if m.verified:
+        return "verified"
+    return "purged by retention" if m.purged else "FAILED verification"
 
 
 def render(report: Report) -> str:
@@ -92,7 +98,7 @@ def render(report: Report) -> str:
     ]
     lines += [
         f"- Measurement `{m.id}` ({m.hook_name}, position {m.token_position}), tensor SHA-256"
-        f" `{m.artifact_sha256}`, {'verified' if m.verified else 'FAILED verification'}"
+        f" `{m.artifact_sha256}`, {_status(m)}"
         for m in report.measurements
     ]
     lines += [

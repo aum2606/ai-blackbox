@@ -181,7 +181,10 @@ def create_app(
             started_at=run.started_at,
             ended_at=run.ended_at,
             answer=AnswerOut(
-                captured=run.capture_content, text=run.answer_text, sha256=output_sha256
+                captured=run.capture_content,
+                purged=run.content_purged,
+                text=run.answer_text,
+                sha256=output_sha256,
             ),
             expected_answer=expected,
             # Compared by hash so correctness is observable even without content capture.
@@ -218,6 +221,7 @@ def create_app(
             nbytes=artifact.nbytes,
             category=artifact.category,
             parents=list(artifact.parents),
+            purged=artifact.purged,
             verified=integrity_error is None,
             integrity_error=integrity_error,
         )
@@ -262,6 +266,9 @@ def create_app(
                 raise CaptureError(
                     "PRIVACY_RESTRICTED", "token IDs were not stored; the run did not opt in"
                 )
+            tokens = registry_queries.get_artifact(conn, sequences["prompt"].artifact_id)
+            if tokens is None or tokens.purged:
+                raise ApiError(409, "REPLAY_UNAVAILABLE", "the token IDs expired (retention)")
             plan = build_plan(
                 body.hooks,
                 body.token_positions,

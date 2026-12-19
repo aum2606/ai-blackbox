@@ -27,6 +27,11 @@ def max_artifact_bytes() -> int:
     return int(os.environ.get("MAX_LOCAL_ARTIFACT_BYTES", str(1024**3)))
 
 
+def raw_retention_days() -> int:
+    """How long raw run content (prompts, token IDs, tensors, answers) is kept (ADR-015)."""
+    return int(os.environ.get("RETENTION_RAW_DAYS", "30"))
+
+
 def max_capture_bytes() -> int:
     """Cap on the tensor bytes one capture request may ask for (ADD §7.3)."""
     return int(os.environ.get("MAX_CAPTURE_BYTES", str(64 * 1024 * 1024)))

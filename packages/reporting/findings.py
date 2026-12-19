@@ -79,7 +79,13 @@ def _measured(m: MeasurementEvidence) -> list[Finding]:
     measurement = m.measurement
     if measurement.kind != "activation":
         return []
-    check = "checksum verified" if m.verified else "checksum FAILED"
+    check = (
+        "checksum verified"
+        if m.verified
+        else "tensor purged by retention"
+        if m.purged
+        else "checksum FAILED"
+    )
     found = [
         Finding(
             template="capture.activation",
@@ -193,6 +199,10 @@ def missing_data(e: RunEvidence) -> list[str]:
     run = e.run
     if not run.capture_content:
         missing.append("No token IDs or text: the run did not opt in to content capture.")
+    if run.content_purged:
+        missing.append(
+            "Raw content of this run was deleted by the retention rule (replay unavailable)."
+        )
     if run.status != "completed":
         missing.append(f"The run is {run.status} ({run.error_type}).")
     neural = [i for i in run.invocations if i.neural_access == "available"]

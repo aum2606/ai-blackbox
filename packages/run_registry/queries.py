@@ -53,6 +53,7 @@ class RunRecord:
     status: str
     error_type: str | None
     capture_content: bool
+    content_purged: bool
     answer_text: str | None
     started_at: str
     ended_at: str | None
@@ -68,11 +69,15 @@ class ArtifactRecord:
     nbytes: int
     category: str
     parents: tuple[str, ...]
+    purged: bool
 
 
 def get_artifact(conn: Connection, artifact_id: str) -> ArtifactRecord | None:
     row = conn.execute(
-        text("SELECT id, sha256, mime_type, nbytes, category FROM artifacts WHERE id = :id"),
+        text(
+            "SELECT id, sha256, mime_type, nbytes, category, purged_at FROM artifacts"
+            " WHERE id = :id"
+        ),
         {"id": artifact_id},
     ).first()
     if row is None:
@@ -88,6 +93,7 @@ def get_artifact(conn: Connection, artifact_id: str) -> ArtifactRecord | None:
         nbytes=row.nbytes,
         category=row.category,
         parents=tuple(parents),
+        purged=row.purged_at is not None,
     )
 
 
@@ -148,6 +154,7 @@ def get_run(conn: Connection, run_id: str) -> RunRecord | None:
         status=run.status,
         error_type=run.error_type,
         capture_content=bool(run.capture_content),
+        content_purged=run.content_purged_at is not None,
         answer_text=run.answer_text,
         started_at=run.started_at,
         ended_at=run.ended_at,
