@@ -16,3 +16,4 @@ Decisions come from ADD v1.1 §16 (ADR-001..008) plus later additions. A deviati
 - [ADR-012 Phase 4 SAE, labels and paraphrases](adr-012.md)
 - [ADR-013 Phase 5 causal experiment design](adr-013.md)
 - [ADR-014 Phase 6 findings, reports and access](adr-014.md)
+- [ADR-015 Phase 7 evaluation design and retention](adr-015.md)
