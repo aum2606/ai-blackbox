@@ -122,3 +122,7 @@ def seed_full_run(engine: Engine, root: Path, backend: Backend) -> str:
     )
     run_experiment_once(engine, root, StubModel)
     return run_id
+
+
+class StubBoth(StubModel, StubCaptureAdapter):
+    """One object that can capture and patch, like the real adapter."""

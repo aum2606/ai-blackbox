@@ -23,6 +23,7 @@ from run_registry import registry
 from sqlalchemy import Engine
 from trace_ingest.events import record_event
 from trace_ingest.exporter import INVOCATION_ID_ATTR, RUN_ID_ATTR
+from trace_ingest.timing import INGEST
 from trace_schema.ir import SCHEMA_VERSION, EvidenceClass, Provenance, TraceEvent
 
 from demo_rag import model
@@ -78,7 +79,7 @@ def _emit(
             instrumentation_version=INSTRUMENTATION_VERSION,
         ),
     )
-    with engine.begin() as conn:
+    with INGEST.measure(), engine.begin() as conn:  # timed for the Rust gate
         record_event(conn, event)
 
 

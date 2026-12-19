@@ -5,12 +5,14 @@
 ``python -m experiment_worker sweep --case case_0007`` queues one experiment per layer and site
 ``python -m experiment_worker reproduce report.json`` re-runs a report on an empty database
 ``python -m experiment_worker drain``              runs every queued job with one model load
+``python -m experiment_worker evaluate --split held_out`` runs the frozen evaluation protocol
 """
 
 import argparse
 import functools
 import os
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 from demo_rag.fixtures import FixtureError
@@ -24,6 +26,7 @@ from reporting.report import Report
 
 from experiment_worker.annotate import PromptEncoder, annotate
 from experiment_worker.drain import Model, drain
+from experiment_worker.evaluate import evaluate, finalize
 from experiment_worker.experiments import run_experiment_once, sweep
 from experiment_worker.reproduce import Models, ReproduceError, reproduce
 from experiment_worker.worker import DEFAULT_TIMEOUT_SECONDS, run_once
@@ -117,6 +120,69 @@ def _run_reproduce(report_path: str, database: str | None) -> None:
         print("nothing in this report can be re-run (no experiments or captures)")
 
 
+def _run_evaluation(split: str, out_dir: str, workdir: str | None) -> None:
+    import json
+    import time
+
+    from demo_rag.pythia_backend import PythiaBackend
+    from feature_analysis.sae import TopKSAE
+    from sqlalchemy import text
+
+    work = Path(workdir or f".local/evaluation-{split}")
+    if work.exists() and any(work.iterdir()):
+        raise SystemExit(f"{work} is not empty; delete it to run the evaluation again from scratch")
+    work.mkdir(parents=True, exist_ok=True)
+    url, root = f"sqlite:///{work / 'blackbox.db'}", work / "artifacts"
+    upgrade_database(url)
+    engine = make_engine(url)
+    backend = PythiaBackend()
+    adapter = backend.adapter
+    saes: dict[int, TopKSAE] = {}
+
+    def sae(layer: int) -> TopKSAE:
+        return saes.setdefault(layer, TopKSAE.from_pretrained(layer))
+
+    def microbench() -> dict[str, float]:
+        from demo_rag.corpus import corpus_prompts
+
+        ids = adapter.tokenize(corpus_prompts()[0].prompt)
+        vector = adapter.layer_outputs(ids, {3})[1][3][-1]
+
+        def ms(call: Callable[[], object]) -> float:
+            call()  # warm-up
+            start = time.perf_counter()
+            for _ in range(20):
+                call()
+            return (time.perf_counter() - start) / 20 * 1000
+
+        plain = ms(lambda: adapter.logits(ids))
+        hooked = ms(lambda: adapter.layer_outputs(ids, {3}))
+        return {
+            "unhooked_forward_ms": plain,
+            "hooked_forward_ms": hooked,
+            "hook_overhead_pct": (hooked - plain) / plain * 100,
+            "sae_encode_ms": ms(lambda: sae(3).encode_vector(vector)),
+        }
+
+    results = evaluate(
+        engine, root, lambda: adapter, backend, sae, adapter.tokenize, split, microbench=microbench
+    )
+    with engine.begin() as conn:
+        conn.execute(text("PRAGMA wal_checkpoint(TRUNCATE)"))
+    engine.dispose()
+    final = finalize(results, work / "blackbox.db", root)
+    target = Path(out_dir)
+    target.mkdir(parents=True, exist_ok=True)
+    out = target / f"results_{split}.json"
+    out.write_text(
+        json.dumps(final, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8"
+    )
+    print(f"wrote {out} (sha256 {final['results_sha256'][:16]})")
+    for name, data in final["rq1"]["diagnosers"].items():
+        print(f"  RQ1 {name}: accuracy {data['accuracy']:.3f}, 95% CI {data['ci95']}")
+    print(f"  jobs: {final['rq4']['jobs']}, failures: {len(final['failures'])}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="experiment_worker")
     commands = parser.add_subparsers(dest="command")
@@ -130,10 +196,19 @@ def main() -> None:
     commands.add_parser(
         "drain", help="run every queued capture and experiment, loading the model once"
     )
+    ev = commands.add_parser(
+        "evaluate", help="run the frozen evaluation protocol on a new database"
+    )
+    ev.add_argument("--split", choices=["development", "held_out"], required=True)
+    ev.add_argument("--out", default="evaluation/v1")
+    ev.add_argument("--workdir", help="default .local/evaluation-<split>; must not exist yet")
     again = commands.add_parser("reproduce", help="re-run a JSON report and compare")
     again.add_argument("report")
     again.add_argument("--database", help="an empty database URL (default: a temporary file)")
     args = parser.parse_args()
+    if args.command == "evaluate":
+        _run_evaluation(args.split, args.out, args.workdir)
+        return
     if args.command == "reproduce":
         _run_reproduce(args.report, args.database)
         return

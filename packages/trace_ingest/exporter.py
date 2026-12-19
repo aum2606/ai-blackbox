@@ -11,6 +11,8 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter, Sp
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from trace_ingest.timing import INGEST
+
 # Set on every span so spans can be joined to their run and invocation.
 RUN_ID_ATTR = "blackbox.run_id"
 INVOCATION_ID_ATTR = "blackbox.model_invocation_id"
@@ -48,7 +50,7 @@ class SQLiteSpanExporter(SpanExporter):
                 }
             )
         try:
-            with self._engine.begin() as conn:
+            with INGEST.measure(), self._engine.begin() as conn:
                 conn.execute(
                     text(
                         "INSERT INTO spans (span_id, trace_id, parent_span_id, run_id, name, kind,"

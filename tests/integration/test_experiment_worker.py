@@ -15,7 +15,7 @@ from experiment_worker.drain import drain
 from experiment_worker.experiments import run_experiment_once, sweep
 from run_registry import experiments
 from sqlalchemy import Engine
-from stubs import StubCaptureAdapter, StubModel, StubSAE, seed_capture_job, token
+from stubs import StubBoth, StubModel, StubSAE, seed_capture_job, token
 
 
 def _manifest(**changes: Any) -> Manifest:
@@ -194,10 +194,6 @@ def test_sweep_queues_one_experiment_per_layer_and_site_and_is_idempotent(engine
     assert not any(created for _, created in again)
 
 
-class _Both(StubModel, StubCaptureAdapter):
-    """One object that can capture and patch, like the real adapter."""
-
-
 def test_drain_runs_everything_queued_with_one_model_load(
     engine: Engine, artifact_root: Path, stub_backend: Backend
 ) -> None:
@@ -205,9 +201,9 @@ def test_drain_runs_everything_queued_with_one_model_load(
     seed_capture_job(engine, artifact_root, stub_backend)
     loads: list[int] = []
 
-    def factory() -> _Both:
+    def factory() -> StubBoth:
         loads.append(1)
-        return _Both()
+        return StubBoth()
 
     counts = drain(engine, artifact_root, factory, sae_factory=StubSAE)
     assert counts == {"completed": 7}  # 1 capture + 6 experiments
