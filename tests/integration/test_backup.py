@@ -86,3 +86,20 @@ def test_backup_refuses_a_destination_that_already_has_files(
     with pytest.raises(BackupError) as err:
         backup(db_path, artifact_root, tmp_path / "taken")
     assert err.value.code == "DESTINATION_NOT_EMPTY"
+
+
+def test_a_backup_from_before_the_retention_migration_still_verifies(
+    tmp_path: Path, artifact_root: Path
+) -> None:
+    from alembic import command
+    from alembic.config import Config
+
+    url = f"sqlite:///{tmp_path / 'old.db'}"
+    config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
+    config.set_main_option(
+        "script_location", str(Path(__file__).resolve().parents[2] / "migrations")
+    )
+    config.set_main_option("sqlalchemy.url", url)
+    command.upgrade(config, "0006")
+    backup(tmp_path / "old.db", artifact_root, tmp_path / "backup")
+    assert verify_backup(tmp_path / "backup") == []

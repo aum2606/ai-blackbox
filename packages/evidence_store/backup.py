@@ -85,8 +85,11 @@ def verify_backup(source: Path) -> list[str]:
     try:
         if connection.execute("PRAGMA integrity_check").fetchone() != ("ok",):
             problems.append("the database failed SQLite's integrity check")
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(artifacts)")}
+        # A backup from before migration 0007 has no purged_at: nothing in it was ever purged.
+        live = "WHERE purged_at IS NULL" if "purged_at" in columns else ""
         rows = connection.execute(
-            "SELECT id, sha256, relative_path FROM artifacts WHERE purged_at IS NULL"
+            f"SELECT id, sha256, relative_path FROM artifacts {live}"  # noqa: S608
         ).fetchall()
     finally:
         connection.close()
