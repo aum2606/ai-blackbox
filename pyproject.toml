@@ -61,6 +61,7 @@ packages = [
     "apps/api/blackbox_api",
     "apps/demo_rag/demo_rag",
     "workers/experiment_worker/experiment_worker",
+    "packages/evaluation",
     "packages/evidence_store",
     "packages/experiment_engine",
     "packages/feature_analysis",
