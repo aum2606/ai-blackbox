@@ -10,6 +10,7 @@ from evaluation.diagnosis import (
     diagnose,
     truth,
 )
+from evaluation.metrics import CaptureRow, ExperimentRow, rq1, rq2, rq3
 from evaluation.stats import bootstrap_ci, jaccard, mean_and_pstdev
 
 
@@ -72,3 +73,49 @@ def test_jaccard_and_spread() -> None:
     assert jaccard(set(), set()) == 1.0
     mean, spread = mean_and_pstdev([1.0, 2.0, 3.0])
     assert mean == 2.0 and spread == pytest.approx(0.8164965809)
+
+
+def _row(
+    case: str,
+    variant: int,
+    layer: int,
+    delta: float,
+    random: float = 0.0,
+    site: str = "first_divergent",
+) -> ExperimentRow:
+    return ExperimentRow(
+        case, variant, layer, site, "completed", delta, random, 0.0, True, 1.0, 0.0, 1.0
+    )
+
+
+def test_rq1_reports_accuracy_confusion_and_a_case_interval() -> None:
+    runs = [
+        facts(fault, matches=False, paired=False, delta=0.2)
+        for _ in range(3)
+        for fault in ("none", "stale_version")
+    ]
+    result = rq1(runs)["diagnosers"]
+    assert result["trace_only"]["accuracy"] == result["integrated"]["accuracy"] == 1.0
+    assert result["trace_only"]["ci95"] == [1.0, 1.0]
+    assert result["behaviour_only"]["accuracy"] == 0.5  # fails every stale run
+    assert result["neural_only"]["accuracy"] == 0.5  # identical evidence for both faults
+    assert result["neural_only"]["confusion"][MODEL_ERROR] == {RETRIEVAL_STALE: 3}
+
+
+def test_rq2_averages_wordings_per_case_and_compares_with_the_control() -> None:
+    rows = [_row("a", v, 0, 0.2, 0.0) for v in range(3)] + [
+        _row("b", v, 0, -0.1, 0.0) for v in range(3)
+    ]
+    (cell,) = rq2(rows)
+    assert cell["n_cases"] == 2 and cell["mean_delta"] == pytest.approx(0.05)
+    assert cell["share_patch_above_random"] == 0.5 and cell["sham_failures"] == 0
+    assert cell["mean_recovery"] == pytest.approx(0.05)  # gap 1.0 >= 0.1
+
+
+def test_rq3_overlap_and_spread_across_wordings() -> None:
+    captures = [CaptureRow("a", v, "none", (1, 2, 3) if v < 2 else (3, 4, 5)) for v in range(3)]
+    rows = [_row("a", v, 0, float(v)) for v in range(3)]
+    result = rq3(captures, rows)
+    assert result["feature_overlap"]["none"]["n_pairs"] == 3
+    assert result["feature_overlap"]["none"]["max"] == 1.0
+    assert result["delta_std_across_wordings"][0]["mean_std"] == pytest.approx(0.8164965809)
