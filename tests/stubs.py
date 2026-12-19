@@ -84,8 +84,8 @@ class StubSAE:
         return FeatureEncoding(((7, 1.5), (9, 0.5), (11, 0.25)), 0.1, 0.2, 3.0)
 
 
-def seed_full_run(engine: Engine, root: Path, backend: Backend) -> str:
-    """A run with capture, SAE features, a label and one completed experiment."""
+def seed_capture_job(engine: Engine, root: Path, backend: Backend) -> str:
+    """A run with a queued (not yet executed) SAE capture job; returns the run ID."""
     tracer = make_tracer_provider(engine).get_tracer("test")
     run_id = run_case(
         engine, tracer, root, "case_0007", "stale_version", capture_content=True, backend=backend
@@ -98,6 +98,13 @@ def seed_full_run(engine: Engine, root: Path, backend: Backend) -> str:
         captures.create_job(
             conn, invocation_id=invocation, plan_json=plan.canonical_json(), plan_sha256=plan.sha256
         )
+    return run_id
+
+
+def seed_full_run(engine: Engine, root: Path, backend: Backend) -> str:
+    """A run with capture, SAE features, a label and one completed experiment."""
+    run_id = seed_capture_job(engine, root, backend)
+    with engine.begin() as conn:
         features.upsert_annotation(
             conn,
             sae_release=SAE_RELEASE,

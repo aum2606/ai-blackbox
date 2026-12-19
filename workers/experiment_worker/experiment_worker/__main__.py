@@ -4,6 +4,7 @@
 ``python -m experiment_worker annotate --layer 3`` builds candidate feature labels for a layer
 ``python -m experiment_worker sweep --case case_0007`` queues one experiment per layer and site
 ``python -m experiment_worker reproduce report.json`` re-runs a report on an empty database
+``python -m experiment_worker drain``              runs every queued job with one model load
 """
 
 import argparse
@@ -22,9 +23,16 @@ from pydantic import ValidationError
 from reporting.report import Report
 
 from experiment_worker.annotate import PromptEncoder, annotate
+from experiment_worker.drain import Model, drain
 from experiment_worker.experiments import run_experiment_once, sweep
 from experiment_worker.reproduce import Models, ReproduceError, reproduce
 from experiment_worker.worker import DEFAULT_TIMEOUT_SECONDS, run_once
+
+
+def _load_model() -> Model:
+    from instrumentation.pythia import PythiaAdapter  # imports torch
+
+    return PythiaAdapter()
 
 
 def _load_patch_adapter() -> PatchAdapter:
@@ -119,6 +127,9 @@ def main() -> None:
     grid.add_argument("--sites", default="first_divergent,suffix:1", help="comma-separated")
     grid.add_argument("--question-variant", type=int, choices=[0, 1, 2], default=0)
     grid.add_argument("--repeats", type=int, choices=range(1, 21), default=5, metavar="1-20")
+    commands.add_parser(
+        "drain", help="run every queued capture and experiment, loading the model once"
+    )
     again = commands.add_parser("reproduce", help="re-run a JSON report and compare")
     again.add_argument("report")
     again.add_argument("--database", help="an empty database URL (default: a temporary file)")
@@ -127,6 +138,13 @@ def main() -> None:
         _run_reproduce(args.report, args.database)
         return
     engine = make_engine(database_url())
+
+    if args.command == "drain":
+        counts = drain(engine, artifact_root(), _load_model, sae_factory=_load_sae)
+        print(
+            ", ".join(f"{n} {status}" for status, n in sorted(counts.items())) or "nothing queued"
+        )
+        return
 
     if args.command == "sweep":
         adapter = _load_patch_adapter()

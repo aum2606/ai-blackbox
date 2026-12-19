@@ -6,14 +6,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from demo_rag.backends import Backend
 from demo_rag.experiments import experiment_inputs
 from evidence_store.artifacts import get_verified
 from experiment_engine.manifest import Manifest, resolve_manifest
 from experiment_engine.summary import summarize
+from experiment_worker.drain import drain
 from experiment_worker.experiments import run_experiment_once, sweep
 from run_registry import experiments
 from sqlalchemy import Engine
-from stubs import StubModel, token
+from stubs import StubCaptureAdapter, StubModel, StubSAE, seed_capture_job, token
 
 
 def _manifest(**changes: Any) -> Manifest:
@@ -190,3 +192,24 @@ def test_sweep_queues_one_experiment_per_layer_and_site_and_is_idempotent(engine
     again = sweep(engine, StubModel().tokenize, case_id="case_0007", sites=sites)
     assert [i for i, _ in again] == [i for i, _ in first]
     assert not any(created for _, created in again)
+
+
+class _Both(StubModel, StubCaptureAdapter):
+    """One object that can capture and patch, like the real adapter."""
+
+
+def test_drain_runs_everything_queued_with_one_model_load(
+    engine: Engine, artifact_root: Path, stub_backend: Backend
+) -> None:
+    sweep(engine, StubModel().tokenize, case_id="case_0007", sites=["first_divergent"])
+    seed_capture_job(engine, artifact_root, stub_backend)
+    loads: list[int] = []
+
+    def factory() -> _Both:
+        loads.append(1)
+        return _Both()
+
+    counts = drain(engine, artifact_root, factory, sae_factory=StubSAE)
+    assert counts == {"completed": 7}  # 1 capture + 6 experiments
+    assert loads == [1]
+    assert drain(engine, artifact_root, factory) == {}
