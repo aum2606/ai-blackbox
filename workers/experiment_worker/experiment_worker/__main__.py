@@ -7,6 +7,7 @@
 ``python -m experiment_worker drain``              runs every queued job with one model load
 ``python -m experiment_worker purge [--dry-run]``   deletes expired raw content (RETENTION_RAW_DAYS)
 ``python -m experiment_worker evaluate --split held_out`` runs the frozen protocol
+``python -m experiment_worker backup DIR`` / ``restore DIR [--force]`` hash-verified copies
 """
 
 import argparse
@@ -18,6 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from demo_rag.fixtures import FixtureError
+from evidence_store.backup import BackupError, backup, restore
 from evidence_store.engine import (
     artifact_root,
     database_url,
@@ -32,6 +34,7 @@ from feature_analysis.release import SUPPORTED_LAYERS, FeatureAdapter
 from instrumentation.plan import CaptureAdapter
 from pydantic import ValidationError
 from reporting.report import Report
+from sqlalchemy.engine import make_url
 
 from experiment_worker.annotate import PromptEncoder, annotate
 from experiment_worker.drain import Model, drain
@@ -214,6 +217,13 @@ def main() -> None:
     purging = commands.add_parser("purge", help="delete expired raw content, with an audit trail")
     purging.add_argument("--dry-run", action="store_true", help="count only; change nothing")
     purging.add_argument("--days", type=int, help="override RETENTION_RAW_DAYS")
+    saving = commands.add_parser("backup", help="copy the database and artifacts to a new folder")
+    saving.add_argument("directory")
+    loading = commands.add_parser("restore", help="verify a backup, then replace the data with it")
+    loading.add_argument("directory")
+    loading.add_argument(
+        "--force", action="store_true", help="replace existing data (kept renamed)"
+    )
     ev = commands.add_parser(
         "evaluate", help="run the frozen evaluation protocol on a new database"
     )
@@ -224,6 +234,17 @@ def main() -> None:
     again.add_argument("report")
     again.add_argument("--database", help="an empty database URL (default: a temporary file)")
     args = parser.parse_args()
+    if args.command in ("backup", "restore"):
+        db_file = Path(make_url(database_url()).database or "")
+        try:
+            if args.command == "backup":
+                copied = backup(db_file, artifact_root(), Path(args.directory))
+            else:
+                copied = restore(Path(args.directory), db_file, artifact_root(), force=args.force)
+        except BackupError as err:
+            raise SystemExit(f"{err.code}: {err}") from err
+        print(f"{args.command} complete: {copied.artifacts} artifact files, {copied.bytes} bytes")
+        return
     if args.command == "purge":
         days = args.days if args.days is not None else raw_retention_days()
         with make_engine(database_url()).begin() as conn:
