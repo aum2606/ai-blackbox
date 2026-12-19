@@ -122,6 +122,7 @@ def _run_reproduce(report_path: str, database: str | None) -> None:
 
 def _run_evaluation(split: str, out_dir: str, workdir: str | None) -> None:
     import json
+    import statistics
     import time
 
     from demo_rag.pythia_backend import PythiaBackend
@@ -148,20 +149,25 @@ def _run_evaluation(split: str, out_dir: str, workdir: str | None) -> None:
         ids = adapter.tokenize(corpus_prompts()[0].prompt)
         vector = adapter.layer_outputs(ids, {3})[1][3][-1]
 
-        def ms(call: Callable[[], object]) -> float:
-            call()  # warm-up
+        def timed(call: Callable[[], object]) -> float:
             start = time.perf_counter()
-            for _ in range(20):
-                call()
-            return (time.perf_counter() - start) / 20 * 1000
+            call()
+            return (time.perf_counter() - start) * 1000
 
-        plain = ms(lambda: adapter.logits(ids))
-        hooked = ms(lambda: adapter.layer_outputs(ids, {3}))
+        # Alternate the two passes so drift and warm-up affect both alike; report medians.
+        for _ in range(5):
+            adapter.logits(ids)
+        plain, hooked, encode = [], [], []
+        for _ in range(40):
+            plain.append(timed(lambda: adapter.logits(ids)))
+            hooked.append(timed(lambda: adapter.layer_outputs(ids, {3})))
+            encode.append(timed(lambda: sae(3).encode_vector(vector)))
+        plain_ms, hooked_ms = statistics.median(plain), statistics.median(hooked)
         return {
-            "unhooked_forward_ms": plain,
-            "hooked_forward_ms": hooked,
-            "hook_overhead_pct": (hooked - plain) / plain * 100,
-            "sae_encode_ms": ms(lambda: sae(3).encode_vector(vector)),
+            "unhooked_forward_ms": plain_ms,
+            "hooked_forward_ms": hooked_ms,
+            "hook_overhead_pct": (hooked_ms - plain_ms) / plain_ms * 100,
+            "sae_encode_ms": statistics.median(encode),
         }
 
     results = evaluate(

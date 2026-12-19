@@ -1,0 +1,10 @@
+{
+ "runs": 40,
+ "fixture_run_wall_ms_median": 22.10239999112673,
+ "pipeline_ingest_ms_median": 7.227499969303608,
+ "pipeline_ingest_ms_p95": 8.844199939630926,
+ "ingest_share_of_fixture_run": 0.3270006864505743,
+ "raw_sqlite_floor_ms_median": 4.6735500218346715,
+ "python_overhead_over_floor_ms": 2.5539499474689364,
+ "transactions_per_run": 5
+}
